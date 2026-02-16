@@ -1,1 +1,29 @@
-Welcome to the LunarLog wiki!
+# LunarLog Documentation
+
+Header-only C++ logging library with structured logging, pluggable formatters, and flexible filtering. C++11/14/17.
+
+## Navigation
+
+| Page | Description |
+|------|-------------|
+| [Getting Started](Getting-Started) | Installation, first log, build setup |
+| [API Reference](API-Reference) | Every public method with signatures, parameters, and examples |
+| [Message Templates](Message-Templates) | Named placeholders, escaping, operators |
+| [Format Specifiers](Format-Specifiers) | Numbers, hex, currency, percentage, padding |
+| [Culture-Specific Formatting](Culture-Specific-Formatting) | Locale-aware numbers, dates, times |
+| [Filtering](Filtering) | Per-sink levels, predicates, DSL rules |
+| [Structured Output](Structured-Output) | JSON/XML formatters, template hashing, caching |
+| [Context Capture](Context-Capture) | Global context, scoped context |
+| [Custom Sinks & Formatters](Custom-Sinks-and-Formatters) | Extending LunarLog |
+| [Thread Safety](Thread-Safety) | Concurrency contract, do's and don'ts |
+| [Rate Limiting](Rate-Limiting) | Built-in flood protection |
+| [Cookbook](Cookbook) | Real-world recipes and patterns |
+| [Contributing](Contributing) | How to contribute to LunarLog |
+| [Migration Guide](Migration-Guide) | Breaking changes by version |
+
+## Quick Links
+
+- [GitHub Repository](https://github.com/LunarECL/LunarLog)
+- [Releases](https://github.com/LunarECL/LunarLog/releases)
+- [Examples](https://github.com/LunarECL/LunarLog/tree/master/examples)
+- [Single Header](https://github.com/LunarECL/LunarLog/blob/master/single_include/lunar_log.hpp)

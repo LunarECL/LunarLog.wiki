@@ -1,0 +1,583 @@
+# API Reference
+
+Complete reference for all public APIs in LunarLog. Namespace: `minta`.
+
+## Table of Contents
+
+- [LunarLog (Main Logger)](#lunarlog)
+  - [Constructor / Destructor](#constructor--destructor)
+  - [Log Level](#log-level)
+  - [Source Location](#source-location)
+  - [Sinks](#sinks)
+  - [Logging Methods](#logging-methods)
+  - [Filtering — Global](#filtering--global)
+  - [Filtering — Per-Sink](#filtering--per-sink)
+  - [Context](#context)
+  - [Template Cache](#template-cache)
+  - [Locale](#locale)
+  - [Flush](#flush)
+- [ContextScope](#contextscope)
+- [ISink](#isink)
+- [IFormatter](#iformatter)
+- [FilterRule](#filterrule)
+- [LogEntry](#logentry)
+- [Enums and Types](#enums-and-types)
+- [Built-in Sinks](#built-in-sinks)
+- [Built-in Formatters](#built-in-formatters)
+
+---
+
+## LunarLog
+
+The main logger class. Non-copyable, non-movable.
+
+### Constructor / Destructor
+
+#### `LunarLog(LogLevel minLevel = LogLevel::INFO, bool addDefaultConsoleSink = true)`
+
+Creates a new logger instance.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `minLevel` | `LogLevel` | `INFO` | Minimum log level. Messages below this are dropped. |
+| `addDefaultConsoleSink` | `bool` | `true` | If `true`, adds a `ConsoleSink` with `HumanReadableFormatter`. |
+
+```cpp
+// Default: INFO level, console sink
+minta::LunarLog logger;
+
+// TRACE level, console sink
+minta::LunarLog logger(minta::LogLevel::TRACE);
+
+// DEBUG level, no default sink — you must add your own
+minta::LunarLog logger(minta::LogLevel::DEBUG, false);
+```
+
+#### `~LunarLog() noexcept`
+
+Destructor. Calls `flush()` to ensure all buffered messages are written. **All logging threads must be stopped before destroying the logger.** See [Thread Safety](Thread-Safety).
+
+---
+
+### Log Level
+
+#### `void setMinLevel(LogLevel level)`
+
+Changes the minimum log level at runtime. Thread-safe (atomic).
+
+```cpp
+logger.setMinLevel(minta::LogLevel::WARN); // only WARN+ from now on
+```
+
+#### `LogLevel getMinLevel() const`
+
+Returns the current minimum log level.
+
+```cpp
+auto level = logger.getMinLevel(); // e.g., LogLevel::INFO
+```
+
+---
+
+### Source Location
+
+#### `void setCaptureSourceLocation(bool capture)`
+
+Enables or disables capture of file, line, and function for each log entry. Default: `false`. Thread-safe (atomic).
+
+When enabled, `LogEntry::file`, `LogEntry::line`, and `LogEntry::function` are populated.
+
+```cpp
+logger.setCaptureSourceLocation(true);
+logger.info("Where am I?");
+// LogEntry will contain file="main.cpp", line=42, function="main"
+```
+
+#### `bool getCaptureSourceLocation() const`
+
+Returns whether source location capture is enabled.
+
+---
+
+### Sinks
+
+#### `void addSink<SinkType, Args...>(args...)`
+
+Adds a sink with the default formatter for that sink type. Template parameters are deduced.
+
+```cpp
+logger.addSink<minta::FileSink>("output.log");
+logger.addSink<minta::ConsoleSink>();
+```
+
+#### `void addSink<SinkType, FormatterType, Args...>(args...)`
+
+Adds a sink with a specific formatter type.
+
+```cpp
+logger.addSink<minta::FileSink, minta::JsonFormatter>("output.json");
+logger.addSink<minta::FileSink, minta::XmlFormatter>("output.xml");
+```
+
+#### `void addCustomSink(std::unique_ptr<ISink> sink)`
+
+Adds a fully custom sink. Use when you need control over both the sink and formatter.
+
+```cpp
+auto sink = minta::detail::make_unique<MyCustomSink>();
+logger.addCustomSink(std::move(sink));
+```
+
+> **Important:** All `addSink` / `addCustomSink` calls must happen before the first log message. Calling after logging starts throws `std::logic_error`.
+
+---
+
+### Logging Methods
+
+All logging methods use [Message Templates](Message-Templates) syntax. Arguments are passed as alternating name-value pairs.
+
+#### `void log(LogLevel level, const std::string& messageTemplate, const Args&... args)`
+
+Generic log method with explicit level.
+
+```cpp
+logger.log(minta::LogLevel::INFO, "User {name} logged in", "name", "Alice");
+```
+
+#### `void trace(const std::string& messageTemplate, const Args&... args)`
+#### `void debug(const std::string& messageTemplate, const Args&... args)`
+#### `void info(const std::string& messageTemplate, const Args&... args)`
+#### `void warn(const std::string& messageTemplate, const Args&... args)`
+#### `void error(const std::string& messageTemplate, const Args&... args)`
+#### `void fatal(const std::string& messageTemplate, const Args&... args)`
+
+Convenience methods for each log level.
+
+```cpp
+logger.trace("Entering function {fn}", "fn", "process");
+logger.debug("Cache size: {size}", "size", 42);
+logger.info("Server started on port {port}", "port", 8080);
+logger.warn("Disk usage at {pct}%", "pct", 85);
+logger.error("Failed to connect: {reason}", "reason", "timeout");
+logger.fatal("Out of memory, shutting down");
+```
+
+**Argument passing:** Placeholders are matched by position, not by name. Names are used for structured output.
+
+```cpp
+// {username} gets "Alice", {action} gets "login"
+logger.info("User {username} performed {action}", "username", "Alice", "action", "login");
+```
+
+**No arguments:** Templates without placeholders work fine.
+
+```cpp
+logger.info("Server started");
+```
+
+**Type support:** Any type convertible to string via `std::to_string` or `operator<<` works:
+
+```cpp
+logger.info("Int: {a}, Double: {b}, Bool: {c}, String: {d}",
+            "a", 42, "b", 3.14, "c", true, "d", "hello");
+```
+
+#### `void logWithSourceLocation(LogLevel level, const char* file, int line, const char* function, const std::string& messageTemplate, const Args&... args)`
+
+Log with explicit source location (instead of relying on `setCaptureSourceLocation`).
+
+#### `void logWithContext(LogLevel level, const char* file, int line, const char* function, const std::string& messageTemplate, const Args&... args)`
+
+Log with source location and current context snapshot.
+
+---
+
+### Filtering — Global
+
+Global filters apply to all sinks. See [Filtering](Filtering) for detailed guide.
+
+#### `void setFilter(FilterPredicate filter)`
+
+Sets a global predicate filter. Only entries where the predicate returns `true` are logged. If the predicate throws, entries are let through (fail-open).
+
+```cpp
+logger.setFilter([](const minta::LogEntry& entry) {
+    return entry.level >= minta::LogLevel::WARN;
+});
+```
+
+**Type:** `FilterPredicate` = `std::function<bool(const LogEntry&)>`
+
+#### `void clearFilter()`
+
+Removes the global predicate filter.
+
+#### `void addFilterRule(const std::string& ruleStr)`
+
+Adds a DSL filter rule. Multiple rules are AND-combined. See [Filtering — DSL Rules](Filtering#dsl-filter-rules) for syntax.
+
+```cpp
+logger.addFilterRule("level >= WARN");
+logger.addFilterRule("not message contains 'heartbeat'");
+```
+
+#### `void clearFilterRules()`
+
+Removes all global DSL filter rules.
+
+#### `void clearAllFilters()`
+
+Removes both the global predicate and all global DSL rules in one call.
+
+---
+
+### Filtering — Per-Sink
+
+Per-sink filters only affect the specified sink. Sinks are indexed from 0 in the order they were added. The default console sink (if enabled) is index 0.
+
+#### `void setSinkLevel(size_t sinkIndex, LogLevel level)`
+
+Sets the minimum log level for a specific sink. The effective level is the stricter of the global and per-sink levels.
+
+```cpp
+logger.setSinkLevel(0, minta::LogLevel::ERROR); // sink 0: errors only
+```
+
+#### `void setSinkFilter(size_t sinkIndex, FilterPredicate filter)`
+
+Sets a predicate filter on a specific sink.
+
+```cpp
+logger.setSinkFilter(0, [](const minta::LogEntry& entry) {
+    return entry.message.find("sensitive") == std::string::npos;
+});
+```
+
+#### `void clearSinkFilter(size_t sinkIndex)`
+
+Removes the predicate filter from a specific sink.
+
+#### `void addSinkFilterRule(size_t sinkIndex, const std::string& ruleStr)`
+
+Adds a DSL filter rule to a specific sink.
+
+```cpp
+logger.addSinkFilterRule(1, "context env == 'production'");
+```
+
+#### `void clearSinkFilterRules(size_t sinkIndex)`
+
+Removes all DSL rules from a specific sink.
+
+#### `void clearAllSinkFilters(size_t sinkIndex)`
+
+Removes both the predicate and all DSL rules from a specific sink.
+
+---
+
+### Context
+
+Global key-value pairs attached to every log entry. See [Context Capture](Context-Capture).
+
+#### `void setContext(const std::string& key, const std::string& value)`
+
+Sets a context key-value pair. Thread-safe.
+
+```cpp
+logger.setContext("session_id", "abc123");
+logger.setContext("environment", "production");
+```
+
+#### `void clearContext(const std::string& key)`
+
+Removes a specific context key. Thread-safe.
+
+```cpp
+logger.clearContext("session_id");
+```
+
+#### `void clearAllContext()`
+
+Removes all context keys. Thread-safe.
+
+---
+
+### Template Cache
+
+#### `void setTemplateCacheSize(size_t size)`
+
+Sets the maximum number of parsed templates to cache. Default: 128. Set to 0 to disable caching.
+
+When the cache is full, new templates are parsed on every call but existing cached entries remain. See [Structured Output — Template Cache](Structured-Output#template-cache).
+
+```cpp
+logger.setTemplateCacheSize(256); // increase cache
+logger.setTemplateCacheSize(0);   // disable caching
+```
+
+---
+
+### Locale
+
+#### `void setLocale(const std::string& locale)`
+
+Sets the global locale for culture-specific formatting. Default: `"C"`. Thread-safe. See [Culture-Specific Formatting](Culture-Specific-Formatting).
+
+```cpp
+logger.setLocale("de_DE");
+logger.info("Price: {amount:n}", "amount", 1234.56);
+// Output: Price: 1.234,56
+```
+
+If the locale is not available on the system, falls back to `"C"`. Accepts locale names like `"en_US"`, `"de_DE"`, `"fr_FR"`, `"ja_JP"`, etc. The `.UTF-8` suffix is tried automatically.
+
+#### `std::string getLocale() const`
+
+Returns the current global locale name.
+
+#### `void setSinkLocale(size_t sinkIndex, const std::string& locale)`
+
+Sets a locale override for a specific sink. The sink re-renders messages using this locale instead of the global one. Thread-safe.
+
+```cpp
+logger.setLocale("en_US");
+logger.addSink<minta::FileSink>("german.log");
+logger.setSinkLocale(1, "de_DE");
+
+logger.info("Total: {val:n}", "val", 1234.56);
+// sink 0 (en_US): Total: 1,234.56
+// sink 1 (de_DE): Total: 1.234,56
+```
+
+Set to `""` to revert to the entry's original locale.
+
+---
+
+### Flush
+
+#### `void flush()`
+
+Flushes all sinks. Called automatically by the destructor.
+
+---
+
+## ContextScope
+
+RAII helper that sets a context key on construction and removes it on destruction.
+
+```cpp
+{
+    minta::ContextScope scope(logger, "request_id", "req-456");
+    logger.info("Processing");
+    // LogEntry::customContext contains {"request_id": "req-456"}
+}
+// "request_id" is automatically removed here
+```
+
+**Constructor:** `ContextScope(LunarLog& logger, const std::string& key, const std::string& value)`
+
+**Destructor:** Calls `logger.clearContext(key)`.
+
+> **Warning:** `ContextScope` holds a reference to the logger. The logger must outlive the scope.
+
+---
+
+## ISink
+
+Base class for all sinks. Extend this to create custom sinks.
+
+### Key Methods
+
+| Method | Description |
+|--------|-------------|
+| `virtual void write(const LogEntry& entry)` | **Override this.** Called for each log entry that passes filters. |
+| `void setMinLevel(LogLevel level)` | Set per-sink minimum level |
+| `LogLevel getMinLevel() const` | Get per-sink minimum level |
+| `void setFilter(FilterPredicate filter)` | Set per-sink predicate filter |
+| `void clearFilter()` | Remove predicate filter |
+| `void addFilterRule(const std::string& ruleStr)` | Add DSL rule |
+| `void clearFilterRules()` | Remove all DSL rules |
+| `void clearAllFilters()` | Remove predicate + all DSL rules |
+| `void setLocale(const std::string& locale)` | Set per-sink locale (delegates to formatter) |
+| `std::string getLocale() const` | Get per-sink locale |
+| `bool passesFilter(const LogEntry& entry) const` | Check if entry passes this sink's filters |
+| `void setFormatter(std::unique_ptr<IFormatter> fmt)` | Set the formatter (call from constructor) |
+| `void setTransport(std::unique_ptr<ITransport> transport)` | Set the transport (call from constructor) |
+| `IFormatter* formatter() const` | Access the formatter |
+
+See [Custom Sinks and Formatters](Custom-Sinks-and-Formatters) for examples.
+
+---
+
+## IFormatter
+
+Base class for all formatters.
+
+### Key Methods
+
+| Method | Description |
+|--------|-------------|
+| `virtual std::string format(const LogEntry& entry) const` | **Override this.** Returns the formatted log string. |
+| `void setLocale(const std::string& locale)` | Set formatter locale (thread-safe) |
+| `std::string getLocale() const` | Get formatter locale (thread-safe) |
+| `std::string localizedMessage(const LogEntry& entry) const` | Returns re-rendered message if locale differs from entry |
+
+### Built-in Formatters
+
+- **`HumanReadableFormatter`** — `[timestamp] [LEVEL] message`
+- **`JsonFormatter`** — JSON with `level`, `timestamp`, `message`, `messageTemplate`, `templateHash`, `properties`
+- **`XmlFormatter`** — XML with same fields
+
+---
+
+## FilterRule
+
+Parsed DSL filter rule. Usually created via string parsing.
+
+### Static Methods
+
+| Method | Description |
+|--------|-------------|
+| `static FilterRule parse(const std::string& rule)` | Parse a DSL rule string. Throws on invalid syntax. |
+
+### Instance Methods
+
+| Method | Description |
+|--------|-------------|
+| `bool evaluate(const LogEntry& entry) const` | Returns `true` if the entry passes this rule. |
+
+See [Filtering — DSL Rules](Filtering#dsl-filter-rules) for syntax.
+
+---
+
+## LogEntry
+
+The data structure passed to sinks and formatters for each log event.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `level` | `LogLevel` | Log level of this entry |
+| `message` | `std::string` | Rendered message (placeholders resolved) |
+| `timestamp` | `std::chrono::system_clock::time_point` | When the log was created |
+| `templateStr` | `std::string` | Original message template |
+| `templateHash` | `uint32_t` | FNV-1a hash of the template (for grouping) |
+| `arguments` | `vector<pair<string, string>>` | Name-value pairs of resolved placeholders |
+| `file` | `std::string` | Source file (if `setCaptureSourceLocation(true)`) |
+| `line` | `int` | Source line (if captured) |
+| `function` | `std::string` | Function name (if captured) |
+| `customContext` | `map<string, string>` | Context key-value pairs |
+| `properties` | `vector<PlaceholderProperty>` | Structured properties with operator info |
+| `locale` | `std::string` | Locale used when rendering this entry |
+
+### PlaceholderProperty
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | `std::string` | Placeholder name (without operator prefix) |
+| `value` | `std::string` | Resolved value as string |
+| `op` | `char` | Operator: `'@'` (destructure), `'$'` (stringify), or `0` (none) |
+
+```cpp
+for (const auto& prop : entry.properties) {
+    if (prop.op == '@') { /* destructure */ }
+    if (prop.op == '$') { /* stringify */ }
+    if (prop.op == 0)   { /* no operator */ }
+}
+```
+
+---
+
+## Enums and Types
+
+### LogLevel
+
+```cpp
+enum class LogLevel {
+    TRACE = 0,
+    DEBUG = 1,
+    INFO = 2,
+    WARN = 3,
+    ERROR = 4,
+    FATAL = 5
+};
+```
+
+### FilterPredicate
+
+```cpp
+using FilterPredicate = std::function<bool(const LogEntry&)>;
+```
+
+### Utility Functions
+
+| Function | Description |
+|----------|-------------|
+| `std::string getLevelString(LogLevel level)` | Returns `"TRACE"`, `"DEBUG"`, etc. |
+| `LogLevel getLevelFromString(const std::string& s)` | Parses level string (case-insensitive) |
+
+---
+
+## Built-in Sinks
+
+### ConsoleSink
+
+Writes to stdout. Default formatter: `HumanReadableFormatter`.
+
+```cpp
+logger.addSink<minta::ConsoleSink>();
+```
+
+### FileSink
+
+Writes to a file. Default formatter: `HumanReadableFormatter`.
+
+```cpp
+logger.addSink<minta::FileSink>("app.log");
+logger.addSink<minta::FileSink, minta::JsonFormatter>("app.json");
+```
+
+| Constructor Parameter | Type | Description |
+|----------------------|------|-------------|
+| `filename` | `std::string` | Path to the log file |
+
+---
+
+## Built-in Formatters
+
+### HumanReadableFormatter
+
+Output: `[2026-02-17 12:00:00.000] [INFO] User Alice logged in`
+
+Includes source location if captured: `[2026-02-17 12:00:00.000] [INFO] [main.cpp:42] User Alice logged in`
+
+### JsonFormatter
+
+```json
+{
+  "level": "INFO",
+  "timestamp": "2026-02-17T12:00:00.000Z",
+  "messageTemplate": "User {username} logged in",
+  "templateHash": "a1b2c3d4",
+  "message": "User Alice logged in",
+  "properties": {
+    "username": "Alice"
+  }
+}
+```
+
+Includes `file`, `line`, `function` if captured. Includes `context` if set. Properties with `@` operator emit native JSON types.
+
+### XmlFormatter
+
+```xml
+<log level="INFO" timestamp="2026-02-17T12:00:00.000Z">
+  <messageTemplate>User {username} logged in</messageTemplate>
+  <templateHash>a1b2c3d4</templateHash>
+  <message>User Alice logged in</message>
+  <properties>
+    <property name="username">Alice</property>
+  </properties>
+</log>
+```
+
+Properties with `@` get `destructure="true"` attribute. Properties with `$` get `stringify="true"`.

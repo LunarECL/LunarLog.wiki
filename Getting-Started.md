@@ -1,0 +1,137 @@
+# Getting Started
+
+## Installation
+
+LunarLog is header-only. No compilation of the library itself is needed.
+
+### Option 1: Single Header (simplest)
+
+Download [`single_include/lunar_log.hpp`](https://github.com/LunarECL/LunarLog/blob/master/single_include/lunar_log.hpp) and drop it into your project:
+
+```cpp
+#include "lunar_log.hpp"
+```
+
+Compile with C++11 or later:
+```bash
+g++ -std=c++11 -I . main.cpp -o main
+```
+
+### Option 2: CMake Subdirectory
+
+```bash
+git clone https://github.com/LunarECL/LunarLog.git
+```
+
+In your `CMakeLists.txt`:
+```cmake
+add_subdirectory(LunarLog)
+target_link_libraries(YourTarget PRIVATE LunarLog)
+```
+
+### Option 3: Include Directory
+
+Copy the `include/` folder into your project and add it to your include path:
+```bash
+g++ -std=c++11 -I LunarLog/include main.cpp -o main
+```
+
+## First Log
+
+```cpp
+#include "lunar_log.hpp"
+
+int main() {
+    // Creates a logger at INFO level with a default console sink
+    minta::LunarLog logger(minta::LogLevel::INFO);
+
+    logger.info("Hello, {name}!", "name", "world");
+    // Output: [2026-02-17 02:00:00.000] [INFO] Hello, world!
+
+    return 0;
+}
+```
+
+### What just happened?
+
+1. `LunarLog(LogLevel::INFO)` creates a logger that logs INFO and above (INFO, WARN, ERROR, FATAL)
+2. A console sink with human-readable formatting is added automatically
+3. `logger.info(...)` creates a log entry using [Message Templates](Message-Templates) syntax
+
+## Constructor Options
+
+```cpp
+// Default: INFO level, console sink added
+minta::LunarLog logger;
+
+// Custom level, console sink added
+minta::LunarLog logger(minta::LogLevel::TRACE);
+
+// Custom level, NO default console sink (add your own)
+minta::LunarLog logger(minta::LogLevel::DEBUG, false);
+```
+
+The second parameter `addDefaultConsoleSink` defaults to `true`. Set it to `false` when you want full control over sinks.
+
+## Adding Sinks
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::TRACE);
+
+// File sink with human-readable format (default)
+logger.addSink<minta::FileSink>("app.log");
+
+// File sink with JSON format
+logger.addSink<minta::FileSink, minta::JsonFormatter>("app.json.log");
+
+// File sink with XML format
+logger.addSink<minta::FileSink, minta::XmlFormatter>("app.xml.log");
+```
+
+> **Important:** Add all sinks before the first log call. Adding sinks after logging starts throws `std::logic_error`. See [Thread Safety](Thread-Safety).
+
+## Log Levels
+
+From lowest to highest severity:
+
+| Level | Method | Use for |
+|-------|--------|---------|
+| `TRACE` | `logger.trace(...)` | Fine-grained debugging, function entry/exit |
+| `DEBUG` | `logger.debug(...)` | Diagnostic information for developers |
+| `INFO` | `logger.info(...)` | General operational events |
+| `WARN` | `logger.warn(...)` | Unexpected situations that aren't errors |
+| `ERROR` | `logger.error(...)` | Errors that need attention |
+| `FATAL` | `logger.fatal(...)` | Critical failures, app may not recover |
+
+Messages below the logger's minimum level are dropped immediately (no formatting overhead).
+
+```cpp
+logger.setMinLevel(minta::LogLevel::WARN);
+logger.info("This is dropped");   // below WARN — not logged
+logger.warn("This gets through"); // logged
+logger.error("This too");         // logged
+```
+
+## Building and Testing
+
+```bash
+cd LunarLog
+cmake -B build -DCMAKE_BUILD_TYPE=Debug -DLUNARLOG_CXX_STANDARD=17
+cmake --build build
+cd build && ctest --output-on-failure
+```
+
+### Compiler Support
+
+| Compiler | Minimum Standard | Notes |
+|----------|-----------------|-------|
+| GCC | C++11 | Tested with C++11, 14, 17 |
+| Clang / AppleClang | C++17 | |
+| MSVC | C++17 | Tests require `<filesystem>` |
+
+## Next Steps
+
+- [Message Templates](Message-Templates) — learn the placeholder syntax
+- [Format Specifiers](Format-Specifiers) — format numbers, dates, hex
+- [Filtering](Filtering) — control which messages reach which sinks
+- [Cookbook](Cookbook) — real-world usage patterns
