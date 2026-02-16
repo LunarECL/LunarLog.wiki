@@ -1,0 +1,159 @@
+# Message Templates
+
+LunarLog uses the [MessageTemplates](https://messagetemplates.org/) specification for structured log messages. Templates combine literal text with named placeholders.
+
+## Basic Syntax
+
+Placeholders are wrapped in curly braces:
+
+```cpp
+logger.info("User {username} logged in from {ip}", "username", "Alice", "ip", "192.168.1.1");
+// Output: User Alice logged in from 192.168.1.1
+```
+
+Arguments are passed as alternating **name, value** pairs. Names match the placeholder names for structured output (JSON/XML), but values are resolved by **position**, not by name.
+
+## Argument Matching
+
+Placeholders are filled left-to-right by position:
+
+```cpp
+// First placeholder gets first value, second gets second
+logger.info("{a} and {b}", "a", "hello", "b", "world");
+// Output: hello and world
+```
+
+If you have more placeholders than values, extra placeholders render as `{name}`:
+
+```cpp
+logger.info("{a} and {b} and {c}", "a", "hello", "b", "world");
+// Output: hello and world and {c}
+```
+
+## Escaping Braces
+
+Use double braces to output literal `{` and `}`:
+
+```cpp
+logger.info("Use {{braces}} like this: {val}", "val", 42);
+// Output: Use {braces} like this: 42
+```
+
+## Supported Value Types
+
+Any type that works with `std::to_string` or `operator<<`:
+
+```cpp
+logger.info("int={a} double={b} bool={c} str={d} char={e}",
+            "a", 42,
+            "b", 3.14159,
+            "c", true,        // renders as "1" or "true" depending on conversion
+            "d", "hello",
+            "e", 'X');
+```
+
+## Operators
+
+### `@` — Destructure
+
+Hints structured formatters to preserve the value's native type:
+
+```cpp
+logger.info("Count: {@count}", "count", 42);
+```
+
+**JSON output:** `{"properties": {"count": 42}}` — native number, not string.
+
+Without `@`: `{"properties": {"count": "42"}}` — always string.
+
+Type detection for `@`:
+- Integers → JSON number
+- Floating point → JSON number
+- `"true"` / `"false"` → JSON boolean
+- Everything else → JSON string
+
+### `$` — Stringify
+
+Forces the value to be captured as a string, even in structured output:
+
+```cpp
+logger.info("ID: {$id}", "id", 42);
+```
+
+**JSON output:** `{"properties": {"id": "42"}}` — always string.
+
+### Combining with Format Specs
+
+Operators can be combined with format specifiers:
+
+```cpp
+logger.info("Price: {@amount:.2f}", "amount", 3.14159);
+// Message: Price: 3.14
+// JSON properties: {"amount": 3.14159}  (raw value, not formatted)
+```
+
+The message uses the formatted value, but structured properties keep the original.
+
+### Invalid Operator Forms
+
+These are treated as literal text (not placeholders):
+
+| Input | Behavior |
+|-------|----------|
+| `{@}` | Literal text `{@}` |
+| `{$}` | Literal text `{$}` |
+| `{@@name}` | Literal text `{@@name}` |
+| `{@$name}` | Literal text `{@$name}` |
+| `{@ }` | Literal text `{@ }` |
+
+Operator names must start with an alphanumeric character or underscore.
+
+## No-Argument Templates
+
+Templates without placeholders work fine:
+
+```cpp
+logger.info("Server started");
+logger.warn("Shutting down");
+```
+
+## Placeholder Validation
+
+LunarLog warns about common template mistakes (these generate WARNING-level entries):
+
+| Mistake | Example | Warning |
+|---------|---------|---------|
+| Duplicate names | `{name} and {name}` | "Duplicate placeholder name" |
+| Empty placeholder | `{}` | "Empty placeholder" |
+| Whitespace-only | `{ }` | "Whitespace-only placeholder name" |
+
+These warnings are exempt from rate limiting.
+
+## Template in Structured Output
+
+In JSON and XML formatters, the raw template string is preserved alongside the rendered message:
+
+```cpp
+logger.info("User {username} logged in", "username", "Alice");
+```
+
+**JSON:**
+```json
+{
+  "messageTemplate": "User {username} logged in",
+  "templateHash": "a1b2c3d4",
+  "message": "User Alice logged in"
+}
+```
+
+The `templateHash` (FNV-1a, 8-char hex) enables log aggregation tools to group entries by template. See [Structured Output](Structured-Output).
+
+## Namespaced Placeholder Names
+
+Colons in placeholder names are supported. The format spec splits on the **last** colon:
+
+```cpp
+logger.info("Value: {ns:key:.2f}", "ns:key", 3.14159);
+// Output: Value: 3.14
+// Placeholder name: "ns:key", format spec: ".2f"
+```
