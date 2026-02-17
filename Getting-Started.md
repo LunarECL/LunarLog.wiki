@@ -90,6 +90,18 @@ logger.addSink<minta::FileSink, minta::XmlFormatter>("app.xml.log");
 
 > **Important:** Add all sinks before the first log call. Adding sinks after logging starts throws `std::logic_error`. See [Thread Safety](Thread-Safety).
 
+## Human-Readable Output Template (Optional)
+
+You can customize how logs appear for human output per sink using `outputTemplate()`:
+
+```cpp
+minta::LunarLog logger;
+logger.sink("sink_0").outputTemplate("[{timestamp:yyyy-MM-dd HH:mm:ss}] [{level:u3}] {message}");
+```
+
+This only affects `HumanReadableFormatter` sinks. JSON/XML sinks ignore it.
+
+
 ## Log Levels
 
 From lowest to highest severity:

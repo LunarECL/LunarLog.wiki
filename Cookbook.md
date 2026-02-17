@@ -465,3 +465,20 @@ void onDebugMode() {
     logger.info("Debug mode enabled");
 }
 ```
+
+## Human-Readable Output Template Per Sink
+
+Use `SinkProxy::outputTemplate()` to standardize console output format without affecting JSON/XML sinks:
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::TRACE, false);
+logger.addSink<minta::ConsoleSink>(minta::named("console"));
+logger.addSink<minta::FileSink>(minta::named("json"), "events.json");
+
+// Force compact one-line human output for console
+logger.sink("console").outputTemplate("[{timestamp:HH:mm:ss}] [{level:u3}] [{threadId,6}] {message}");
+
+logger.info("User {name} authenticated", "name", "alice");
+```
+
+`json` sink keeps JSON formatter behavior and is unaffected.

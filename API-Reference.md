@@ -478,6 +478,7 @@ All methods return `SinkProxy&` for chaining.
 | `filter(FilterPredicate pred)` | Set a predicate filter |
 | `locale(const std::string& loc)` | Set a per-sink locale |
 | `formatter(std::unique_ptr<IFormatter> f)` | Set formatter (throws `std::logic_error` after logging starts) |
+| `outputTemplate(const std::string& templateStr)` | Set custom output format for `HumanReadableFormatter` only |
 | `only(const std::string& tag)` | Add an only-tag for tag routing |
 | `except(const std::string& tag)` | Add an except-tag for tag routing |
 | `clearFilter()` | Remove the predicate filter |
@@ -489,6 +490,7 @@ All methods return `SinkProxy&` for chaining.
 logger.sink("json-out")
     .level(minta::LogLevel::INFO)
     .filterRule("not message contains 'heartbeat'")
+    .outputTemplate("[{timestamp:HH:mm:ss}] [{level:u3}] {threadId,6} {message}")
     .only("important")
     .locale("de_DE");
 ```
@@ -814,6 +816,32 @@ logger.addSink<minta::FileSink, minta::JsonFormatter>("app.json");
 Output: `[2026-02-17 12:00:00.000] [INFO] User Alice logged in`
 
 Includes source location if captured: `[2026-02-17 12:00:00.000] [INFO] [main.cpp:42] User Alice logged in`
+
+#### `void setOutputTemplate(const std::string& templateStr)` (on formatter)
+
+`HumanReadableFormatter` can render logs using a custom output template with these tokens:
+
+- `{timestamp}` / `{timestamp:FORMAT}`
+- `{level}` / `{level:u3}` / `{level:l}`
+- `{message}`
+- `{newline}`
+- `{properties}` (comma-separated `key=value` list)
+- `{template}` (original message template)
+- `{source}` (`file:line function`)
+- `{threadId}`
+
+Alignment and formatting are supported:
+
+- `{level,6}` (width/right-aligned)
+- `{level,-6}` (width/left-aligned)
+- `{level,6:u3}` (`u3` spec + width)
+- `{level:-6:l}` (`l` spec + width)
+
+```cpp
+logger.sink("console").outputTemplate("[{timestamp:yyyy-MM-dd HH:mm:ss}] [{level:u3}] {threadId,6} {message}");
+```
+
+For `JSON` and `XML` formatters, this call is a no-op.
 
 ### JsonFormatter
 

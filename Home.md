@@ -9,6 +9,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Getting Started](Getting-Started) | Installation, first log, build setup |
 | [API Reference](API-Reference) | Every public method with signatures, parameters, and examples |
 | [Message Templates](Message-Templates) | Named placeholders, escaping, operators |
+| [Human-Readable Output Templates](Human-Readable-Output-Templates) | Custom formatting for human-readable sinks |
 | [Format Specifiers](Format-Specifiers) | Numbers, hex, currency, percentage, padding |
 | [Pipe Transforms](Pipe-Transforms) | Post-format transforms: upper, comma, bytes, duration, chaining |
 | [Culture-Specific Formatting](Culture-Specific-Formatting) | Locale-aware numbers, dates, times |

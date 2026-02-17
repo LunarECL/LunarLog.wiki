@@ -41,6 +41,7 @@ logger.sink("json-out")
     .level(minta::LogLevel::INFO)
     .filterRule("not message contains 'heartbeat'")
     .locale("de_DE")
+    .outputTemplate("[{timestamp:yyyy-MM-dd HH:mm:ss}] [{level:u3}] {message}")
     .only("important");
 ```
 
@@ -52,6 +53,7 @@ logger.sink("json-out")
 | `filterRule(const std::string& dsl)` | Add a DSL filter rule |
 | `filter(FilterPredicate pred)` | Set a predicate filter |
 | `locale(const std::string& loc)` | Set a per-sink locale |
+| `outputTemplate(const std::string& templateStr)` | Set custom human-readable format (**only applies to HumanReadableFormatter**) |
 | `formatter(std::unique_ptr<IFormatter> f)` | Set formatter (**before logging starts only**) |
 | `only(const std::string& tag)` | Add an only-tag (see Tag Routing below) |
 | `except(const std::string& tag)` | Add an except-tag (see Tag Routing below) |
