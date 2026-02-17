@@ -2,22 +2,35 @@
 
 Breaking changes and notable behavior changes by version.
 
-## v1.14.0 — Indexed Placeholder Mapping Fix
+## v1.14.0 — Indexed Parameters
 
-No breaking changes. Out-of-range indexed placeholders remain stable during localization rerender with named placeholders.
+No breaking changes. New indexed/positional placeholder system added alongside existing named placeholders.
 
-### Fixed Behavior
+### New Features
 
-- `{5} {name}` with insufficient positional values no longer misaligns named placeholder mapping after an out-of-range indexed placeholder.
-- Per-sink locale re-render now uses argument cursor semantics instead of placeholder index ordering.
-- Added regression coverage for this alignment case in culture formatting tests.
+- **Indexed placeholders**: `{0}`, `{1}`, … reference arguments by position
+- **Reuse**: same index can appear multiple times (`{0} bought {1} for {0}`)
+- **Mixed mode**: named and indexed placeholders coexist with deterministic slot assignment
+- **Out-of-range fallback**: renders empty without disrupting later named mappings
+- **Structured output**: deduplicated properties in JSON; XML keys mapped to `_0`, `_1`, …
+- **Locale-safe**: per-sink localized re-render preserves argument alignment with skipped indexed placeholders
 
-### Notes
+### Usage
 
-- Single-header bundle was regenerated after the formatter fix.
+```cpp
+logger.info("{0} bought {1} for {0}", "Alice", "coffee");
+// → Alice bought coffee for Alice
+
+logger.info("{0} is {role}", "Alice", "role", "admin");
+// → Alice is admin
+```
+
+### Migration Notes
+
+- Existing templates are unaffected — indexed placeholders are additive
+- Format specifiers and pipe transforms work with indexed placeholders (`{0:.2f}`, `{0|upper}`)
 
 ---
-
 
 ## v1.12.0 — Rolling File Sink
 

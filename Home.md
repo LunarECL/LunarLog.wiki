@@ -8,7 +8,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 |------|-------------|
 | [Getting Started](Getting-Started) | Installation, first log, build setup |
 | [API Reference](API-Reference) | Every public method with signatures, parameters, and examples |
-| [Message Templates](Message-Templates) | Named placeholders, escaping, operators |
+| [Message Templates](Message-Templates) | Named & indexed placeholders, escaping, operators |
 | [Human-Readable Output Templates](Human-Readable-Output-Templates) | Custom formatting for human-readable sinks |
 | [Format Specifiers](Format-Specifiers) | Numbers, hex, currency, percentage, padding |
 | [Pipe Transforms](Pipe-Transforms) | Post-format transforms: upper, comma, bytes, duration, chaining |
@@ -26,16 +26,6 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Cookbook](Cookbook) | Real-world recipes and patterns |
 | [Contributing](Contributing) | How to contribute to LunarLog |
 | [Migration Guide](Migration-Guide) | Breaking changes by version |
-
-
-## Recent Release
-
-### v1.14.0 — Indexed Placeholder Alignment Fix
-
-- Fixes placeholder value alignment when localized rendering hits out-of-range indexed placeholders.
-- Adds regression test coverage for mixed indexed/named placeholder mappings with per-sink locale overrides.
-- Updates indexed placeholder docs in README and API/Message template wiki pages.
-- Adds migration notes for the behavior change.
 
 
 ## Quick Links
