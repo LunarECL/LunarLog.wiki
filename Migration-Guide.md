@@ -2,6 +2,23 @@
 
 Breaking changes and notable behavior changes by version.
 
+## v1.14.0 — Indexed Placeholder Mapping Fix
+
+No breaking changes. Out-of-range indexed placeholders remain stable during localization rerender with named placeholders.
+
+### Fixed Behavior
+
+- `{5} {name}` with insufficient positional values no longer misaligns named placeholder mapping after an out-of-range indexed placeholder.
+- Per-sink locale re-render now uses argument cursor semantics instead of placeholder index ordering.
+- Added regression coverage for this alignment case in culture formatting tests.
+
+### Notes
+
+- Single-header bundle was regenerated after the formatter fix.
+
+---
+
+
 ## v1.12.0 — Rolling File Sink
 
 No breaking changes. New `RollingFileSink` and `RollingPolicy` classes added.
