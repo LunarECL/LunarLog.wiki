@@ -27,6 +27,17 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Contributing](Contributing) | How to contribute to LunarLog |
 | [Migration Guide](Migration-Guide) | Breaking changes by version |
 
+
+## Recent Release
+
+### v1.14.0 — Indexed Placeholder Alignment Fix
+
+- Fixes placeholder value alignment when localized rendering hits out-of-range indexed placeholders.
+- Adds regression test coverage for mixed indexed/named placeholder mappings with per-sink locale overrides.
+- Updates indexed placeholder docs in README and API/Message template wiki pages.
+- Adds migration notes for the behavior change.
+
+
 ## Quick Links
 
 - [GitHub Repository](https://github.com/LunarECL/LunarLog)
