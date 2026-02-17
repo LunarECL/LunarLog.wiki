@@ -2,6 +2,31 @@
 
 Breaking changes and notable behavior changes by version.
 
+## v1.12.0 — Rolling File Sink
+
+No breaking changes. New `RollingFileSink` and `RollingPolicy` classes added.
+
+### New APIs
+
+- `RollingPolicy::size(path, maxBytes)` / `::daily(path)` / `::hourly(path)` — rotation policy factories
+- `RollingPolicy::maxFiles(n)` / `.maxSize(bytes)` / `.maxTotalSize(bytes)` — cleanup configuration
+- `RollingFileSink` — production-grade sink with size/time/hybrid rotation
+
+### Usage
+
+```cpp
+logger.addSink<minta::RollingFileSink>(
+    minta::RollingPolicy::daily("logs/app.log").maxFiles(30));
+```
+
+### Migration Notes
+
+- No existing code needs changes — `RollingFileSink` is a new sink alongside `FileSink` and `ConsoleSink`
+- Works with named sinks, tag routing, and compact filters
+- Files opened in binary mode for cross-platform byte counting consistency
+
+---
+
 ## v1.11.0 — Compact Filter Syntax
 
 No breaking changes. New compact filter API added.

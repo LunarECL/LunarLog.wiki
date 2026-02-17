@@ -283,6 +283,30 @@ Removes all global DSL filter rules.
 
 Removes both the global predicate and all global DSL rules in one call.
 
+---
+
+### Rolling File Sink
+
+#### `RollingPolicy::size(path, maxBytes)` / `::daily(path)` / `::hourly(path)`
+
+Static factories for creating rotation policies. Returns a `RollingPolicy` builder.
+
+#### `RollingPolicy& maxFiles(n)` / `maxSize(bytes)` / `maxTotalSize(bytes)`
+
+Fluent configuration for cleanup and hybrid rotation.
+
+#### `RollingFileSink(const RollingPolicy& policy)`
+
+Construct a rolling file sink. Use with `addSink<RollingFileSink>(policy)` or `addCustomSink()`.
+
+#### `void useFormatter<T>()`
+
+Set formatter type. Must be called during initialization only, before logging begins.
+
+See [Rolling File Sink](Rolling-File-Sink) for full documentation.
+
+---
+
 #### `void filter(const std::string& compactExpr)`
 
 Adds compact filter rules using shorthand syntax. Space-separated tokens are AND-combined. Thread-safe. See [Compact Filter](Compact-Filter).
