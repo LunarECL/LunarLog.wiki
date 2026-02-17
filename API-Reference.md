@@ -230,6 +230,17 @@ logger.info("{1} then {name} then {0}", "A", "B");
 // => B then A then A
 ```
 
+**Alignment:** Add `,N` after the placeholder name for fixed-width output. Positive N = right-align, negative N = left-align. Applied after format specifiers and pipe transforms.
+
+```cpp
+logger.info("{name,20}", "name", "Alice");         // right-align in 20 chars
+logger.info("{name,-20}", "name", "Alice");        // left-align in 20 chars
+logger.info("{price,12:.2f}", "price", 9.99);      // spec + alignment
+logger.info("{0,10|upper}", "hello");               // indexed + transform + alignment
+```
+
+See [Message Templates — Alignment & Padding](Message-Templates#alignment--padding) for full details.
+
 **No arguments:** Templates without placeholders work fine.
 
 ```cpp

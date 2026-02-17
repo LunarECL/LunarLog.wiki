@@ -374,9 +374,26 @@ int main() {
 }
 ```
 
+## Combining with Alignment
+
+When alignment (`,N`) is used together with pipe transforms, the transforms are applied first and alignment is applied last:
+
+```cpp
+logger.info("{name,-20|upper}", "name", "alice");
+// Step 1 (upper):     "ALICE"
+// Step 2 (align -20): "ALICE               "
+
+logger.info("{price,15:.2f|comma}", "price", 1234567.89);
+// Step 1 (spec .2f):  "1234567.89"
+// Step 2 (comma):     "1,234,567.89"
+// Step 3 (align 15):  "  1,234,567.89"
+```
+
+See [Message Templates — Alignment & Padding](Message-Templates#alignment--padding) for full alignment details.
+
 ## See Also
 
 - [Format Specifiers](Format-Specifiers) — format specs applied before pipe transforms
-- [Message Templates](Message-Templates) — placeholder syntax, operators, escaping
+- [Message Templates](Message-Templates) — placeholder syntax, operators, alignment, escaping
 - [API Reference](API-Reference) — `PlaceholderProperty.transforms`, `Transform` struct
 - [Cookbook](Cookbook) — real-world pipe transform recipes

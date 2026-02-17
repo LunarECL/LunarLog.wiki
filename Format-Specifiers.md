@@ -167,6 +167,24 @@ logger.info("{id:04|quote}", 42);
 
 Syntax: `{name:spec|transform1|transform2}`. The spec and transforms are separated by the first `|` character. See [Pipe Transforms](Pipe-Transforms) for the full list of built-in transforms.
 
+## Combining with Alignment
+
+Format specifiers can be combined with alignment. The spec is applied first, then the result is padded to the alignment width:
+
+```cpp
+logger.info("{price,12:.2f}", "price", 9.99);
+// → "        9.99"  (right-aligned in 12 chars)
+
+logger.info("{price,-12:.2f}", "price", 9.99);
+// → "9.99        "  (left-aligned in 12 chars)
+
+// Full combo: spec + transform + alignment
+logger.info("{val,15:.2f|comma}", "val", 1234567.89);
+// → "  1,234,567.89"
+```
+
+Syntax: `{name,alignment:spec|transforms}`. See [Message Templates — Alignment & Padding](Message-Templates#alignment--padding) for full details.
+
 ## Unknown Specs
 
 Unrecognized format specs return the value as-is:

@@ -173,6 +173,66 @@ logger.info("User {username} logged in", "username", "Alice");
 
 The `templateHash` (FNV-1a, 8-char hex) enables log aggregation tools to group entries by template. See [Structured Output](Structured-Output).
 
+## Alignment & Padding
+
+Placeholders support fixed-width alignment with the `,N` syntax. Positive N = right-align, negative N = left-align. Alignment is applied **after** format specifiers and pipe transforms.
+
+### Syntax
+
+```
+{name,alignment:spec|transforms}
+```
+
+- **alignment**: integer width. Positive = right-align with spaces, negative = left-align with spaces.
+- `{name,0}` and `{name,-0}` are no-ops.
+- Width is clamped to a maximum of 1024 characters.
+- Values longer than the width are **not** truncated. Use `|truncate:N` for truncation.
+
+### Examples
+
+```cpp
+// Right-align in 20-char field
+logger.info("Name: {name,20}", "name", "John");
+// → "Name:                 John"
+
+// Left-align in 20-char field
+logger.info("Name: {name,-20}", "name", "John");
+// → "Name: John                "
+
+// With format specifier (spec applied first, then alignment)
+logger.info("Price: {price,12:.2f}", "price", 1234.57);
+// → "Price:      1234.57"
+
+// With pipe transform (transform applied first, then alignment)
+logger.info("{name,-20|upper}", "name", "John");
+// → "JOHN                "
+
+// Combined: spec + transform + alignment
+logger.info("{price,15:.2f|comma}", "price", 1234567.89);
+// → "  1,234,567.89"
+
+// With indexed placeholders
+logger.info("{0,15}", "hello");
+// → "          hello"
+
+// Table-like output
+logger.info("{name,-15} {level,7} {msg}",
+    "name", "UserService", "level", "WARNING", "msg", "Connection timeout");
+// → "UserService      WARNING Connection timeout"
+```
+
+### Application Order
+
+1. Format specifier (`:spec`) is applied first
+2. Pipe transforms (`|transform`) are applied next
+3. Alignment (`,N`) is applied last on the final rendered string
+
+### UTF-8 Awareness
+
+Alignment counts Unicode code points, not bytes. Multi-byte UTF-8 characters are counted as single characters for alignment width calculation.
+
+---
+
 ## Namespaced Placeholder Names
 
 Colons in placeholder names are supported. The format spec splits on the **last** colon:

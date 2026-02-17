@@ -482,3 +482,38 @@ logger.info("User {name} authenticated", "name", "alice");
 ```
 
 `json` sink keeps JSON formatter behavior and is unaffected.
+
+## Table-Like Log Output with Alignment
+
+Use placeholder alignment (`,N`) to produce column-aligned log lines:
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::INFO);
+
+// Header (plain text)
+logger.info("{col1,-20} {col2,10} {col3,-30}",
+    "col1", "SERVICE", "col2", "STATUS", "col3", "MESSAGE");
+
+// Data rows
+logger.info("{svc,-20} {code,10} {msg,-30}",
+    "svc", "UserService", "code", "200", "msg", "Login successful");
+logger.info("{svc,-20} {code,10} {msg,-30}",
+    "svc", "PaymentGateway", "code", "503", "msg", "Connection timeout");
+logger.info("{svc,-20} {code,10} {msg,-30}",
+    "svc", "NotifyWorker", "code", "200", "msg", "Email sent");
+```
+
+Output:
+```
+SERVICE                  STATUS MESSAGE
+UserService                 200 Login successful
+PaymentGateway              503 Connection timeout
+NotifyWorker                200 Email sent
+```
+
+Alignment works with format specifiers and pipe transforms:
+
+```cpp
+logger.info("{item,-25} {price,10:.2f|comma}", "item", "Widget Pro", "price", 1234.56);
+// → "Widget Pro                 1,234.56"
+```
