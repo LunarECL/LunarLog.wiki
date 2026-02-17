@@ -2,6 +2,35 @@
 
 Breaking changes and notable behavior changes by version.
 
+## v1.9.0 — Pipe Transforms
+
+No breaking changes. New pipe transform syntax added.
+
+### Pipe Transforms
+
+- `{name|transform}` syntax for post-format value transformations
+- `{name|t1|t2}` chaining (left-to-right)
+- `{name:spec|transform}` combining with format specifiers (spec applied first)
+- `{@name|transform}` combining with operators
+- 18 built-in transforms: `upper`, `lower`, `trim`, `truncate:N`, `pad:N`, `padl:N`, `quote`, `comma`, `hex`, `oct`, `bin`, `bytes`, `duration`, `pct`, `json`, `type`, `expand`, `str`
+- `expand` and `str` transforms are operator aliases for `@` and `$`
+- Unknown transforms pass through unchanged (fail-open)
+
+### New Fields
+
+- `PlaceholderProperty::transforms` — `std::vector<std::string>` recording transform names on each property
+- `detail::Transform` struct — `{name, arg}` for parsed transform tokens
+- `detail::parseTransforms()` / `detail::applyTransforms()` — pipeline functions
+
+### Migration Notes
+
+- No existing code needs changes — the `|` character was not previously valid in placeholder names
+- `PlaceholderProperty` has a new `transforms` field (default empty vector)
+- If you construct `PlaceholderProperty` directly, add the `transforms` field
+- Templates containing `|` in placeholder names will now be parsed as transforms
+
+---
+
 ## v1.8.0 — Named Sinks & Tag Routing
 
 No breaking changes. New APIs added:

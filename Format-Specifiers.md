@@ -151,6 +151,22 @@ logger.info("Val: {ns:key:.2f}", "ns:key", 3.14159);
 // Output: Val: 3.14
 ```
 
+## Combining with Pipe Transforms
+
+Format specifiers and [pipe transforms](Pipe-Transforms) can be used together. The format spec is applied **first**, then pipe transforms process the formatted string:
+
+```cpp
+logger.info("{revenue:.2f|comma}", 9876543.21);
+// Step 1 (.2f):  "9876543.21"
+// Step 2 (comma): "9,876,543.21"
+
+logger.info("{id:04|quote}", 42);
+// Step 1 (04):   "0042"
+// Step 2 (quote): "\"0042\""
+```
+
+Syntax: `{name:spec|transform1|transform2}`. The spec and transforms are separated by the first `|` character. See [Pipe Transforms](Pipe-Transforms) for the full list of built-in transforms.
+
 ## Unknown Specs
 
 Unrecognized format specs return the value as-is:

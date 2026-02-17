@@ -281,6 +281,111 @@ logger.info("[health] System OK");
 logger.info("Normal application log");
 ```
 
+## Clean User Display Name
+
+Use pipe transforms to normalize user input for display:
+
+```cpp
+// Trim whitespace, truncate long names, title-case not needed — just upper first char
+logger.info("Welcome, {name|trim|truncate:20}!", "  alice wonderland  ");
+// Welcome, alice wonderland!
+
+// Or uppercase for system logs
+logger.info("AUTH: {user|trim|upper} logged in from {ip}", "  alice  ", "10.0.0.1");
+// AUTH: ALICE logged in from 10.0.0.1
+```
+
+## Human-Readable File Sizes
+
+The `bytes` transform converts raw byte counts to human-friendly units:
+
+```cpp
+logger.info("Upload: {size|bytes} ({size|comma} bytes)", 15728640);
+// Upload: 15.0 MB (15,728,640 bytes)
+
+logger.info("Disk: {used|bytes} / {total|bytes} ({ratio|pct})",
+            1073741824, 5368709120, 0.2);
+// Disk: 1.0 GB / 5.0 GB (20.0%)
+```
+
+## Audit Log Formatting
+
+Combine operators with pipe transforms for structured audit logs:
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::INFO, false);
+logger.addSink<minta::ConsoleSink>(minta::named("console"));
+logger.addSink<minta::FileSink, minta::JsonFormatter>(minta::named("audit"), "audit.json");
+logger.sink("audit").only("audit");
+
+// Transforms affect the rendered message; @ preserves raw types in JSON
+logger.info("[audit] User {user|upper} deleted {count|comma} records, total {@size:.2f|comma}",
+            "admin", 15000, 1234567.89);
+// Console: User ADMIN deleted 15,000 records, total 1,234,567.89
+// JSON properties: {"user":"admin", "count":"15000", "size":1234567.89}
+```
+
+## Formatted Duration Logging
+
+Log elapsed times in human-readable form:
+
+```cpp
+auto start = std::chrono::steady_clock::now();
+// ... do work ...
+auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+    std::chrono::steady_clock::now() - start).count();
+
+logger.info("Query completed in {elapsed|duration}", elapsed);
+// Query completed in 2m 34s
+
+logger.info("Request {path|quote}: {status} in {ms|duration}",
+            "/api/users", 200, 42);
+// Request "/api/users": 200 in 42ms
+```
+
+## Aligned Table-Style Output
+
+Use `pad`/`padl` and `upper` for readable columnar logs:
+
+```cpp
+logger.info("{svc|upper|pad:15} {status|pad:8} {latency|padl:6}ms  {msg}",
+            "auth-service", "OK", 12, "Health check passed");
+// AUTH-SERVICE     OK           12ms  Health check passed
+
+logger.info("{svc|upper|pad:15} {status|pad:8} {latency|padl:6}ms  {msg}",
+            "payment-api", "WARN", 1523, "Slow response");
+// PAYMENT-API      WARN       1523ms  Slow response
+```
+
+## Debug Value Inspection
+
+Use `type` and `json` to inspect values during debugging:
+
+```cpp
+logger.debug("Config {key|quote}: {val} (type: {val|type}, json: {val|json})",
+             "timeout", 30);
+// Config "timeout": 30 (type: int, json: 30)
+
+logger.debug("Config {key|quote}: {val} (type: {val|type}, json: {val|json})",
+             "name", "Alice");
+// Config "name": Alice (type: string, json: "Alice")
+```
+
+## Financial Reports with Pipe Transforms
+
+```cpp
+logger.setLocale("en_US");
+
+// Combine format spec with pipe transform
+logger.info("Revenue: {amount:.2f|comma}", 9876543.21);
+// Revenue: 9,876,543.21
+
+// Or use the comma transform alone (preserves original decimal places)
+logger.info("Users: {count|comma}, Revenue: {rev:.2f|comma}",
+            1234567, 9876543.219);
+// Users: 1,234,567, Revenue: 9,876,543.22
+```
+
 ## Dynamic Filter Adjustment
 
 ```cpp

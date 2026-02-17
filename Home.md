@@ -10,6 +10,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [API Reference](API-Reference) | Every public method with signatures, parameters, and examples |
 | [Message Templates](Message-Templates) | Named placeholders, escaping, operators |
 | [Format Specifiers](Format-Specifiers) | Numbers, hex, currency, percentage, padding |
+| [Pipe Transforms](Pipe-Transforms) | Post-format transforms: upper, comma, bytes, duration, chaining |
 | [Culture-Specific Formatting](Culture-Specific-Formatting) | Locale-aware numbers, dates, times |
 | [Named Sinks & Tag Routing](Named-Sinks-and-Tag-Routing) | Named sink management, tag-based message routing |
 | [Filtering](Filtering) | Per-sink levels, predicates, DSL rules |

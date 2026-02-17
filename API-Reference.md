@@ -585,14 +585,70 @@ The data structure passed to sinks and formatters for each log event.
 | `name` | `std::string` | Placeholder name (without operator prefix) |
 | `value` | `std::string` | Resolved value as string |
 | `op` | `char` | Operator: `'@'` (destructure), `'$'` (stringify), or `0` (none) |
+| `transforms` | `std::vector<std::string>` | Pipe transform names applied to this placeholder (e.g. `["upper", "comma"]`) |
+
+Transforms are applied **after** format specifiers during message rendering. The `transforms` field records the transform names for downstream consumers (custom formatters, log processors).
 
 ```cpp
 for (const auto& prop : entry.properties) {
     if (prop.op == '@') { /* destructure */ }
     if (prop.op == '$') { /* stringify */ }
     if (prop.op == 0)   { /* no operator */ }
+    for (const auto& t : prop.transforms) {
+        // e.g. "upper", "comma", "truncate:10"
+    }
 }
 ```
+
+---
+
+## Built-in Pipe Transforms
+
+Transforms are applied to placeholder values via the `|` operator: `{name|transform}`. See [Pipe Transforms](Pipe-Transforms) for the full guide.
+
+All transform functions live in `minta::detail` and have the signature `std::string(const std::string& value)` or `std::string(const std::string& value, const std::string& arg)`.
+
+### String Transforms
+
+| Function | Transform | Description |
+|----------|-----------|-------------|
+| `transformUpper(value)` | `upper` | ASCII uppercase |
+| `transformLower(value)` | `lower` | ASCII lowercase |
+| `transformTrim(value)` | `trim` | Strip leading/trailing whitespace |
+| `transformTruncate(value, arg)` | `truncate:N` | Limit to N UTF-8 codepoints, append … |
+| `transformPad(value, arg)` | `pad:N` | Right-pad with spaces to N codepoints |
+| `transformPadLeft(value, arg)` | `padl:N` | Left-pad with spaces to N codepoints |
+| `transformQuote(value)` | `quote` | Wrap in double quotes |
+
+### Number Transforms
+
+| Function | Transform | Description |
+|----------|-----------|-------------|
+| `transformComma(value)` | `comma` | Thousands separator |
+| `transformHex(value)` | `hex` | Hex with 0x prefix |
+| `transformOct(value)` | `oct` | Octal with 0 prefix |
+| `transformBin(value)` | `bin` | Binary with 0b prefix |
+| `transformBytes(value)` | `bytes` | Human-readable byte size |
+| `transformDuration(value)` | `duration` | Human-readable time from ms |
+| `transformPct(value)` | `pct` | Percentage (×100) |
+
+### Structural Transforms
+
+| Function | Transform | Description |
+|----------|-----------|-------------|
+| `transformJson(value)` | `json` | JSON serialization |
+| `transformType(value)` | `type` | Detected type name |
+| *(metadata only)* | `expand` | Alias for `@` operator |
+| *(metadata only)* | `str` | Alias for `$` operator |
+
+### Pipeline Functions
+
+| Function | Description |
+|----------|-------------|
+| `parseTransforms(pipeStr)` | Parse `"comma\|truncate:10"` into `vector<Transform>` |
+| `applyTransforms(value, transforms)` | Apply a transform chain to a formatted value |
+
+The `Transform` struct holds `name` (string) and `arg` (string, empty if no argument).
 
 ---
 
