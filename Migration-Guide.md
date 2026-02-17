@@ -2,6 +2,39 @@
 
 Breaking changes and notable behavior changes by version.
 
+## v1.11.0 — Compact Filter Syntax
+
+No breaking changes. New compact filter API added.
+
+### New APIs
+
+- `LunarLog::filter(const std::string& compactExpr)` — parse compact shorthand, add as global filter rules
+- `SinkProxy::filter(const std::string& compactExpr)` — parse compact shorthand, add as per-sink filter rules (atomic batch)
+- `ISink::addFilterRules(std::vector<FilterRule>)` — atomic batch rule addition
+
+### Compact Syntax
+
+```cpp
+logger.filter("WARN+ ~timeout !~heartbeat ctx:env=prod");
+```
+
+| Pattern | Meaning |
+|---------|---------|
+| `WARN+` | `level >= WARN` |
+| `~keyword` | `message contains 'keyword'` |
+| `!~keyword` | `not message contains 'keyword'` |
+| `ctx:key` | `context has 'key'` |
+| `ctx:key=val` | `context key == 'val'` |
+| `tpl:pattern` / `!tpl:pattern` | Template equals / not equals |
+
+### Migration Notes
+
+- No existing code needs changes — compact syntax is a new API alongside existing `addFilterRule()`
+- `WARNING` accepted as alias for `WARN` in compact syntax
+- Values containing single quotes are rejected (DSL limitation) — use `addFilterRule()` or predicate `setFilter()`
+
+---
+
 ## v1.10.0 — Scoped Context (LogScope)
 
 No breaking changes. New RAII scoped context API added.

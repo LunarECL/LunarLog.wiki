@@ -13,6 +13,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Pipe Transforms](Pipe-Transforms) | Post-format transforms: upper, comma, bytes, duration, chaining |
 | [Culture-Specific Formatting](Culture-Specific-Formatting) | Locale-aware numbers, dates, times |
 | [Named Sinks & Tag Routing](Named-Sinks-and-Tag-Routing) | Named sink management, tag-based message routing |
+| [Compact Filter](Compact-Filter) | Grep-inspired shorthand: `WARN+`, `~keyword`, `ctx:key=val` |
 | [Filtering](Filtering) | Per-sink levels, predicates, DSL rules |
 | [Structured Output](Structured-Output) | JSON/XML formatters, template hashing, caching |
 | [Context Capture](Context-Capture) | Global context, scoped context |

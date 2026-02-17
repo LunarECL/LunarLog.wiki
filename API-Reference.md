@@ -283,6 +283,14 @@ Removes all global DSL filter rules.
 
 Removes both the global predicate and all global DSL rules in one call.
 
+#### `void filter(const std::string& compactExpr)`
+
+Adds compact filter rules using shorthand syntax. Space-separated tokens are AND-combined. Thread-safe. See [Compact Filter](Compact-Filter).
+
+```cpp
+logger.filter("WARN+ ~timeout ctx:env=prod");
+```
+
 ---
 
 ### Filtering — Per-Sink
@@ -442,6 +450,7 @@ All methods return `SinkProxy&` for chaining.
 |--------|-------------|
 | `level(LogLevel lvl)` | Set the sink's minimum log level |
 | `filterRule(const std::string& dsl)` | Add a DSL filter rule |
+| `filter(const std::string& compactExpr)` | Add compact filter rules (shorthand syntax) |
 | `filter(FilterPredicate pred)` | Set a predicate filter |
 | `locale(const std::string& loc)` | Set a per-sink locale |
 | `formatter(std::unique_ptr<IFormatter> f)` | Set formatter (throws `std::logic_error` after logging starts) |

@@ -432,6 +432,19 @@ logger.info("Users: {count|comma}, Revenue: {rev:.2f|comma}",
 // Users: 1,234,567, Revenue: 9,876,543.22
 ```
 
+## Quick Noise Suppression with Compact Filters
+
+```cpp
+// Suppress common noise patterns in one line
+logger.filter("WARN+ !~heartbeat !~health !~ping");
+
+// Per-sink: errors-only file
+logger.sink("errors").filter("ERROR+");
+
+// Per-sink: production audit with context
+logger.sink("audit").filter("ctx:audit=true !~internal");
+```
+
 ## Dynamic Filter Adjustment
 
 ```cpp

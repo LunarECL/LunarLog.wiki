@@ -281,6 +281,23 @@ logger.warn("[db] Slow query");       // tag doesn't match → filtered by tag r
 
 For full details, see [Named Sinks & Tag Routing](Named-Sinks-and-Tag-Routing).
 
+## Compact Filter Syntax
+
+For common filter patterns, use the compact shorthand instead of verbose DSL:
+
+```cpp
+// Compact (one line)
+logger.filter("WARN+ ~error !~heartbeat ctx:env=prod");
+
+// Equivalent verbose DSL (four lines)
+logger.addFilterRule("level >= WARN");
+logger.addFilterRule("message contains 'error'");
+logger.addFilterRule("not message contains 'heartbeat'");
+logger.addFilterRule("context env == 'prod'");
+```
+
+See **[Compact Filter](Compact-Filter)** for the full syntax reference.
+
 ## Performance Notes
 
 - **No filters configured:** Zero overhead — atomic bool check, no mutex
