@@ -1,6 +1,6 @@
 # Message Templates
 
-LunarLog uses the [MessageTemplates](https://messagetemplates.org/) specification for structured log messages. Templates combine literal text with named placeholders.
+LunarLog uses the [MessageTemplates](https://messagetemplates.org/) specification for structured log messages. Templates can use both named placeholders (`{user}`) and indexed placeholders (`{0}`, `{1}`, ...).
 
 ## Basic Syntax
 
@@ -11,7 +11,9 @@ logger.info("User {username} logged in from {ip}", "username", "Alice", "ip", "1
 // Output: User Alice logged in from 192.168.1.1
 ```
 
-Arguments are passed as alternating **name, value** pairs. Names match the placeholder names for structured output (JSON/XML), but values are resolved by **position**, not by name.
+For named placeholders, arguments are passed as alternating **name, value** pairs. For indexed placeholders (`{0}`, `{1}`, ...), values are passed positionally.
+
+In either case, values are resolved by position during rendering; names are used for structured output keys.
 
 ## Argument Matching
 
@@ -22,6 +24,29 @@ Placeholders are filled left-to-right by position:
 logger.info("{a} and {b}", "a", "hello", "b", "world");
 // Output: hello and world
 ```
+
+
+## Positional (Indexed) Placeholders
+
+Indexed placeholders (`{0}`, `{1}`, ...) bind directly to positional argument indexes.
+They can be mixed with named placeholders and preserve deterministic slot semantics.
+
+```cpp
+// Positional by index
+logger.info("{0} sent {1} to {0}", "alice", 42);
+// Output: alice sent 42 to alice
+
+// Mixed named + indexed
+logger.info("{1} then {name} then {0}", "A", "B");
+// Output: B then A then A
+```
+
+Rules:
+- `{N}` is interpreted as explicit index `N` (0-based).
+- Named placeholders (`{name}`) follow positional assignment among named tokens.
+- Indexed placeholders with large values may fall back to an empty string when out-of-range.
+- Duplicate named placeholders keep per-slot behavior in message formatting and use first value for structured properties per key.
+- Out-of-range indexed placeholders are skipped for rendering, but this does not shift later named-slot mapping (e.g. `"{5} {name}"` with one positional value still renders named value correctly).
 
 If you have more placeholders than values, extra placeholders render as `{name}`:
 

@@ -188,7 +188,7 @@ logger.sink("json-out").level(minta::LogLevel::INFO);
 
 ### Logging Methods
 
-All logging methods use [Message Templates](Message-Templates) syntax. Arguments are passed as alternating name-value pairs.
+All logging methods use [Message Templates](Message-Templates) syntax. For named placeholders, arguments are passed as alternating name-value pairs. For indexed placeholders (`{0}`, `{1}`, ...), values are passed as positional arguments.
 
 #### `void log(LogLevel level, const std::string& messageTemplate, const Args&... args)`
 
@@ -216,11 +216,18 @@ logger.error("Failed to connect: {reason}", "reason", "timeout");
 logger.fatal("Out of memory, shutting down");
 ```
 
-**Argument passing:** Placeholders are matched by position, not by name. Names are used for structured output.
+**Argument passing:** Placeholders are matched by position for formatting, not by name.
+- Named placeholders (`{name}`) consume values sequentially in template order, while storing values by name for structured output.
+- Indexed placeholders (`{0}`, `{1}`, ...) resolve a specific value slot directly by index.
+- Out-of-range indexed placeholders render as empty strings, and named placeholders continue to use the next available mapped value without being shifted by skipped index slots.
 
 ```cpp
 // {username} gets "Alice", {action} gets "login"
 logger.info("User {username} performed {action}", "username", "Alice", "action", "login");
+
+// Indexed usage (positional values)
+logger.info("{1} then {name} then {0}", "A", "B");
+// => B then A then A
 ```
 
 **No arguments:** Templates without placeholders work fine.
