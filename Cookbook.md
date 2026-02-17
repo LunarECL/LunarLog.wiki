@@ -237,6 +237,50 @@ int main() {
 }
 ```
 
+## Named Sinks with Tag Routing
+
+Route different message categories to dedicated log files using named sinks and tags:
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::INFO, false);
+
+// Named sinks for different concerns
+logger.addSink<minta::ConsoleSink>(minta::named("console"));
+logger.addSink<minta::FileSink>(minta::named("auth"), "auth.log");
+logger.addSink<minta::FileSink>(minta::named("perf"), "perf.log");
+logger.addSink<minta::FileSink, minta::JsonFormatter>(minta::named("analytics"), "analytics.json");
+
+// Route by tags
+logger.sink("auth").only("auth").only("security");
+logger.sink("perf").only("perf").only("db");
+logger.sink("analytics").except("health").except("debug");
+
+// Messages route automatically
+logger.info("[auth] User {name} logged in", "alice");        // → console, auth, analytics
+logger.info("[perf][db] Query took {ms}ms", 250);            // → console, perf, analytics
+logger.info("[health] Heartbeat OK");                         // → console only
+logger.warn("[auth][security] Brute force from {ip}", "x");  // → console, auth, analytics
+```
+
+## Separate Audit Trail with Named Sinks
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::INFO, false);
+
+logger.addSink<minta::ConsoleSink>(minta::named("console"));
+logger.addSink<minta::FileSink, minta::JsonFormatter>(minta::named("audit"), "audit.json");
+logger.addSink<minta::FileSink>(minta::named("app"), "app.log");
+
+// Audit sink only gets audit-tagged messages
+logger.sink("audit").only("audit");
+// App sink gets everything except noisy health checks
+logger.sink("app").except("health");
+
+logger.info("[audit] User {user} deleted record {id}", "admin", "REC-789");
+logger.info("[health] System OK");
+logger.info("Normal application log");
+```
+
 ## Dynamic Filter Adjustment
 
 ```cpp

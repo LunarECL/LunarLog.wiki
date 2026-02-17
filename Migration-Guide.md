@@ -2,6 +2,42 @@
 
 Breaking changes and notable behavior changes by version.
 
+## v1.8.0 — Named Sinks & Tag Routing
+
+No breaking changes. New APIs added:
+
+### Named Sinks
+
+- `named(const std::string& name)` / `SinkName` — tag type for naming sinks at registration
+- `addSink<SinkType>(named("name"), args...)` — register a named sink
+- `addSink<SinkType>(const std::string& name, args...)` — string overload
+- `addCustomSink(const std::string& name, std::unique_ptr<ISink> sink)` — named custom sink
+- `sink(const std::string& name)` — returns `SinkProxy` for fluent configuration
+- Unnamed sinks are auto-named `"sink_0"`, `"sink_1"`, etc.
+
+### SinkProxy
+
+Fluent API returned by `logger.sink("name")`:
+- `level()`, `filterRule()`, `filter()`, `locale()`, `formatter()`
+- `only()`, `except()` — tag routing (see below)
+- `clearFilter()`, `clearFilterRules()`, `clearFilters()`, `clearTagFilters()`
+
+### Tag Routing
+
+- `[tag]` prefix syntax in message templates — tags are parsed and stripped from the rendered message
+- `ISink::addOnlyTag()` / `addExceptTag()` — per-sink tag routing
+- `ISink::clearOnlyTags()` / `clearExceptTags()` / `clearTagFilters()` — clear tag filters
+- `ISink::shouldAcceptTags()` — tag evaluation (called internally by the filter pipeline)
+- `LogEntry::tags` — new `std::vector<std::string>` field on log entries
+- `JsonFormatter` includes `"tags"` array in output
+- `XmlFormatter` includes `<tags>` element in output
+
+### Migration Notes
+
+- No existing code needs changes — all new features are opt-in
+- `LogEntry` constructor has new optional parameters (`tags`, with default empty vector)
+- If you construct `LogEntry` directly (custom sinks/formatters), the new parameters are defaulted
+
 ## v1.6.0 — Culture-Specific Formatting
 
 ### Breaking: `:d`, `:f`, `:t` format specs now produce date/time output

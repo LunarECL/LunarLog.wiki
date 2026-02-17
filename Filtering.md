@@ -254,6 +254,33 @@ All filter methods are thread-safe:
 - Slow predicates don't block other threads
 - Adding/removing filters while logging is happening is safe
 
+## Tag-Based Routing
+
+v1.8.0 adds tag-based routing as an additional filtering layer. Tags are parsed from `[bracketed]` prefixes in message templates and used for per-sink routing via `only()` and `except()`.
+
+Tag routing runs **after** global filters but **before** per-sink level and DSL filters in the pipeline:
+
+```
+Global Min Level → Global Predicate → Global DSL Rules
+    → Per-Sink Tag Routing          ← NEW in v1.8.0
+        → Per-Sink Min Level → Per-Sink Predicate → Per-Sink DSL Rules
+```
+
+```cpp
+logger.addSink<minta::FileSink>(minta::named("auth-log"), "auth.log");
+logger.sink("auth-log").only("auth").level(minta::LogLevel::WARN);
+
+logger.info("[auth] Normal login");   // tag matches, but INFO < WARN → filtered
+logger.warn("[auth] Failed login");   // tag matches AND WARN ≥ WARN → kept
+logger.warn("[db] Slow query");       // tag doesn't match → filtered by tag routing
+```
+
+- **only("tag")**: sink receives ONLY messages with at least one matching tag (untagged messages are excluded)
+- **except("tag")**: sink rejects messages with any matching tag (untagged messages pass through)
+- Tags and DSL/predicate filters are independent — both must pass for the entry to reach the sink
+
+For full details, see [Named Sinks & Tag Routing](Named-Sinks-and-Tag-Routing).
+
 ## Performance Notes
 
 - **No filters configured:** Zero overhead — atomic bool check, no mutex

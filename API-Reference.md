@@ -9,6 +9,7 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
   - [Log Level](#log-level)
   - [Source Location](#source-location)
   - [Sinks](#sinks)
+  - [Named Sinks](#named-sinks)
   - [Logging Methods](#logging-methods)
   - [Filtering — Global](#filtering--global)
   - [Filtering — Per-Sink](#filtering--per-sink)
@@ -17,7 +18,9 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
   - [Locale](#locale)
   - [Flush](#flush)
 - [ContextScope](#contextscope)
+- [SinkProxy](#sinkproxy)
 - [ISink](#isink)
+  - [Named Sink & Tag Methods on ISink](#named-sink--tag-methods-on-isink)
 - [IFormatter](#iformatter)
 - [FilterRule](#filterrule)
 - [LogEntry](#logentry)
@@ -129,6 +132,56 @@ logger.addCustomSink(std::move(sink));
 ```
 
 > **Important:** All `addSink` / `addCustomSink` calls must happen before the first log message. Calling after logging starts throws `std::logic_error`.
+
+---
+
+### Named Sinks
+
+#### `void addSink<SinkType>(const SinkName& name, Args&&... args)`
+
+Adds a named sink. Use `named("name")` to create a `SinkName`.
+
+```cpp
+logger.addSink<minta::ConsoleSink>(minta::named("console"));
+logger.addSink<minta::FileSink>(minta::named("app-log"), "app.log");
+```
+
+#### `void addSink<SinkType, FormatterType>(const SinkName& name, Args&&... args)`
+
+Adds a named sink with a custom formatter.
+
+```cpp
+logger.addSink<minta::FileSink, minta::JsonFormatter>(minta::named("json-out"), "app.json");
+```
+
+#### `void addSink<SinkType>(const std::string& name, Args&&... args)`
+
+String overload — equivalent to using `named()`.
+
+```cpp
+logger.addSink<minta::FileSink>("errors", "errors.log");
+```
+
+#### `void addCustomSink(const std::string& name, std::unique_ptr<ISink> sink)`
+
+Adds a named custom sink.
+
+```cpp
+auto sink = minta::detail::make_unique<MyCustomSink>();
+logger.addCustomSink("my-sink", std::move(sink));
+```
+
+#### `SinkProxy sink(const std::string& name)`
+
+Returns a `SinkProxy` for configuring the named sink. Throws `std::invalid_argument` if name is not found.
+
+```cpp
+logger.sink("json-out").level(minta::LogLevel::INFO);
+```
+
+> **Duplicate names:** Adding a sink with an already-registered name throws `std::invalid_argument`.
+
+> **Auto-naming:** Unnamed sinks are auto-named `"sink_0"`, `"sink_1"`, etc., skipping names already taken.
 
 ---
 
@@ -361,6 +414,38 @@ Flushes all sinks. Called automatically by the destructor.
 
 ---
 
+## SinkProxy
+
+Fluent proxy for configuring a named sink. Returned by `logger.sink("name")`.
+
+### Methods
+
+All methods return `SinkProxy&` for chaining.
+
+| Method | Description |
+|--------|-------------|
+| `level(LogLevel lvl)` | Set the sink's minimum log level |
+| `filterRule(const std::string& dsl)` | Add a DSL filter rule |
+| `filter(FilterPredicate pred)` | Set a predicate filter |
+| `locale(const std::string& loc)` | Set a per-sink locale |
+| `formatter(std::unique_ptr<IFormatter> f)` | Set formatter (throws `std::logic_error` after logging starts) |
+| `only(const std::string& tag)` | Add an only-tag for tag routing |
+| `except(const std::string& tag)` | Add an except-tag for tag routing |
+| `clearFilter()` | Remove the predicate filter |
+| `clearFilterRules()` | Remove all DSL filter rules |
+| `clearFilters()` | Remove predicate + DSL rules (not tag filters) |
+| `clearTagFilters()` | Remove all only/except tag filters |
+
+```cpp
+logger.sink("json-out")
+    .level(minta::LogLevel::INFO)
+    .filterRule("not message contains 'heartbeat'")
+    .only("important")
+    .locale("de_DE");
+```
+
+---
+
 ## ContextScope
 
 RAII helper that sets a context key on construction and removes it on destruction.
@@ -406,6 +491,29 @@ Base class for all sinks. Extend this to create custom sinks.
 | `IFormatter* formatter() const` | Access the formatter |
 
 See [Custom Sinks and Formatters](Custom-Sinks-and-Formatters) for examples.
+
+### Named Sink & Tag Methods on ISink
+
+These methods are available on all sinks (called internally or via `SinkProxy`):
+
+| Method | Description |
+|--------|-------------|
+| `void setSinkName(const std::string& name)` | Set the sink's name (called by `LogManager`) |
+| `const std::string& getSinkName() const` | Get the sink's name |
+| `void addOnlyTag(const std::string& tag)` | Add a tag to the only-list (allowlist) |
+| `void addExceptTag(const std::string& tag)` | Add a tag to the except-list (blocklist) |
+| `void clearOnlyTags()` | Clear the only-list |
+| `void clearExceptTags()` | Clear the except-list |
+| `void clearTagFilters()` | Clear both only and except lists |
+| `bool shouldAcceptTags(const vector<string>& tags) const` | Check if entry tags pass this sink's tag filters |
+| `std::set<std::string> getOnlyTags() const` | Get current only-tags (copy) |
+| `std::set<std::string> getExceptTags() const` | Get current except-tags (copy) |
+
+**Tag routing rules:**
+- If only-tags are set: accept only entries with at least one matching tag
+- If except-tags are set: reject entries with any matching tag
+- only() takes precedence over except()
+- Untagged entries go to sinks with no only() filter
 
 ---
 
@@ -467,6 +575,7 @@ The data structure passed to sinks and formatters for each log event.
 | `function` | `std::string` | Function name (if captured) |
 | `customContext` | `map<string, string>` | Context key-value pairs |
 | `properties` | `vector<PlaceholderProperty>` | Structured properties with operator info |
+| `tags` | `std::vector<std::string>` | Tags parsed from `[bracketed]` prefixes in the message template |
 | `locale` | `std::string` | Locale used when rendering this entry |
 
 ### PlaceholderProperty
@@ -506,6 +615,27 @@ enum class LogLevel {
 
 ```cpp
 using FilterPredicate = std::function<bool(const LogEntry&)>;
+```
+
+### SinkName
+
+Tag type for disambiguating named-sink overloads:
+
+```cpp
+struct SinkName {
+    std::string value;
+    explicit SinkName(const std::string& n);
+    explicit SinkName(const char* n);
+};
+```
+
+### `named()`
+
+Convenience factory for `SinkName`:
+
+```cpp
+inline SinkName named(const std::string& name);
+inline SinkName named(const char* name);
 ```
 
 ### Utility Functions

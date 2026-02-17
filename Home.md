@@ -11,6 +11,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Message Templates](Message-Templates) | Named placeholders, escaping, operators |
 | [Format Specifiers](Format-Specifiers) | Numbers, hex, currency, percentage, padding |
 | [Culture-Specific Formatting](Culture-Specific-Formatting) | Locale-aware numbers, dates, times |
+| [Named Sinks & Tag Routing](Named-Sinks-and-Tag-Routing) | Named sink management, tag-based message routing |
 | [Filtering](Filtering) | Per-sink levels, predicates, DSL rules |
 | [Structured Output](Structured-Output) | JSON/XML formatters, template hashing, caching |
 | [Context Capture](Context-Capture) | Global context, scoped context |
