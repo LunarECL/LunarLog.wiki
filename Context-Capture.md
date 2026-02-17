@@ -95,6 +95,28 @@ minta::LunarLog logger;
 }
 ```
 
+## RAII Scoped Context (LogScope)
+
+`LogScope` is a more powerful alternative to `ContextScope` — supports multiple keys, nesting with shadowing, move semantics, and post-construction `add()`:
+
+```cpp
+{
+    auto scope = logger.scope({{"requestId", "req-001"}, {"userId", "u-42"}});
+    scope.add("role", "admin");
+    logger.info("Processing");
+    // context: {requestId=req-001, userId=u-42, role=admin}
+}
+// all three keys removed
+```
+
+**Key differences from ContextScope:**
+- Multiple keys per scope (initializer list + `add()`)
+- Thread-wide (not per-logger) — all loggers on the same thread see the same scopes
+- Inner scopes shadow outer scopes for duplicate keys
+- Move-only (supports returning from functions)
+
+See **[Scoped Context (LogScope)](Scoped-Context)** for the full guide.
+
 ## Context in Structured Output
 
 ### JSON

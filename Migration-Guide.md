@@ -2,6 +2,41 @@
 
 Breaking changes and notable behavior changes by version.
 
+## v1.10.0 — Scoped Context (LogScope)
+
+No breaking changes. New RAII scoped context API added.
+
+### New APIs
+
+- `LunarLog::scope({{"key", "value"}, ...})` — create RAII scoped context, returns `LogScope`
+- `LogScope::add(key, value)` — append pairs after construction (chainable)
+- `LogScope` move constructor / move assignment — transfer ownership
+
+### Design Notes
+
+- **Thread-wide scope** — `LogScope` uses a `thread_local` scope stack shared across all `LunarLog` instances on the same thread
+- **Inner shadows outer** — duplicate keys in nested scopes: innermost value used, outer restored on exit
+- **Merges with global context** — scoped context overlays `setContext()` pairs; scoped wins for duplicate keys
+
+### LogScope vs ContextScope
+
+`LogScope` is the recommended approach for new code:
+
+| Feature | `LogScope` (new) | `ContextScope` (existing) |
+|---------|-----------|----------------|
+| Multiple keys | ✅ initializer list + `add()` | ❌ one key per scope |
+| Mechanism | thread_local stack | `setContext` / `clearContext` |
+| Scope | Thread-wide | Per-logger |
+| Move semantics | ✅ move-only | ❌ non-movable |
+
+### Migration Notes
+
+- No existing code needs changes — `ContextScope` still works as before
+- `LogScope` is a new class, not a replacement for `ContextScope`
+- If you use multiple loggers on one thread, be aware that `LogScope` context is visible to all of them
+
+---
+
 ## v1.9.0 — Pipe Transforms
 
 No breaking changes. New pipe transform syntax added.

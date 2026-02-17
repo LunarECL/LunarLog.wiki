@@ -17,6 +17,7 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
   - [Template Cache](#template-cache)
   - [Locale](#locale)
   - [Flush](#flush)
+- [LogScope](#logscope)
 - [ContextScope](#contextscope)
 - [SinkProxy](#sinkproxy)
 - [ISink](#isink)
@@ -353,6 +354,21 @@ logger.clearContext("session_id");
 
 Removes all context keys. Thread-safe.
 
+#### `LogScope scope(std::initializer_list<std::pair<std::string, std::string>> pairs)`
+
+Creates an RAII scoped context. Key-value pairs are injected into all log entries on the current thread for the lifetime of the returned `LogScope`. See [Scoped Context (LogScope)](Scoped-Context).
+
+```cpp
+{
+    auto scope = logger.scope({{"requestId", "req-001"}, {"userId", "u-42"}});
+    logger.info("Processing");
+    // context includes requestId and userId
+}
+// context removed automatically
+```
+
+> **Note:** Scoped context is thread-wide, not per-logger. See [LogScope](#logscope) for details.
+
 ---
 
 ### Template Cache
@@ -443,6 +459,36 @@ logger.sink("json-out")
     .only("important")
     .locale("de_DE");
 ```
+
+---
+
+## LogScope
+
+RAII scoped context that injects key-value pairs into log entries for the lifetime of the scope. Thread-wide (not per-logger). See [Scoped Context (LogScope)](Scoped-Context) for the full guide.
+
+**Factory:** `LogScope LunarLog::scope(std::initializer_list<std::pair<std::string, std::string>> pairs)`
+
+```cpp
+{
+    auto scope = logger.scope({{"requestId", "req-001"}});
+    scope.add("userId", "u-42");
+    logger.info("Processing");
+}
+// context removed
+```
+
+### Methods
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `add(const std::string& key, const std::string& value)` | `LogScope&` | Append a pair to the scope (chainable). No-op if moved-from. Last value wins for duplicate keys. |
+
+### Properties
+
+- **Non-copyable, move-only** — can be returned from functions
+- **Thread-wide** — all loggers on the same thread see the same scope stack
+- **Inner shadows outer** — duplicate keys in nested scopes: inner wins, restored on exit
+- **Exception-safe** — destructor always cleans up
 
 ---
 

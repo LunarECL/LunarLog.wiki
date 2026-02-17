@@ -16,6 +16,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Filtering](Filtering) | Per-sink levels, predicates, DSL rules |
 | [Structured Output](Structured-Output) | JSON/XML formatters, template hashing, caching |
 | [Context Capture](Context-Capture) | Global context, scoped context |
+| [Scoped Context (LogScope)](Scoped-Context) | RAII thread-wide scoped context with nesting, shadowing, move semantics |
 | [Custom Sinks & Formatters](Custom-Sinks-and-Formatters) | Extending LunarLog |
 | [Thread Safety](Thread-Safety) | Concurrency contract, do's and don'ts |
 | [Rate Limiting](Rate-Limiting) | Built-in flood protection |

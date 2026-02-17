@@ -281,6 +281,52 @@ logger.info("[health] System OK");
 logger.info("Normal application log");
 ```
 
+## Request Tracing with LogScope
+
+Use `LogScope` for automatic context injection and cleanup across request handling:
+
+```cpp
+void handleRequest(minta::LunarLog& logger, const Request& req) {
+    auto scope = logger.scope({
+        {"requestId", req.id},
+        {"method", req.method},
+        {"clientIp", req.ip}
+    });
+
+    logger.info("Request received for {path}", "path", req.path);
+
+    try {
+        auto result = process(req);
+        scope.add("status", std::to_string(result.status));
+        logger.info("Response sent in {ms}ms", "ms", result.durationMs);
+    } catch (const std::exception& e) {
+        scope.add("error", e.what());
+        logger.error("Request failed: {reason}", "reason", e.what());
+    }
+    // All context removed automatically — even on exception
+}
+```
+
+## Nested Transaction Scopes
+
+Stack scopes for hierarchical context in complex workflows:
+
+```cpp
+void processOrder(minta::LunarLog& logger, const Order& order) {
+    auto orderScope = logger.scope({{"orderId", order.id}, {"customer", order.customer}});
+
+    for (const auto& item : order.items) {
+        auto itemScope = logger.scope({{"itemId", item.id}});
+        logger.info("Processing {name}", "name", item.name);
+        // context: {orderId=..., customer=..., itemId=...}
+    }
+    // itemId removed each iteration
+
+    logger.info("Order complete, {count} items", "count", order.items.size());
+    // context: {orderId=..., customer=...}
+}
+```
+
 ## Clean User Display Name
 
 Use pipe transforms to normalize user input for display:
