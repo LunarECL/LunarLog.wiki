@@ -262,6 +262,71 @@ Log with explicit source location (instead of relying on `setCaptureSourceLocati
 
 Log with source location and current context snapshot.
 
+### Exception Overloads
+
+Attach a caught `std::exception` to a log entry. See [Exception Attachment](Exception-Attachment) for the full guide.
+
+#### `void log(LogLevel level, const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+
+Log with an exception and message template:
+
+```cpp
+try {
+    riskyOperation();
+} catch (const std::exception& ex) {
+    logger.log(minta::LogLevel::ERROR, ex, "Failed for {id}", "id", "req-001");
+}
+```
+
+#### `void log(LogLevel level, const std::exception& ex)`
+
+Log an exception only — `ex.what()` is used as the message:
+
+```cpp
+try {
+    riskyOperation();
+} catch (const std::exception& ex) {
+    logger.log(minta::LogLevel::ERROR, ex);
+}
+```
+
+#### `void trace(const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+#### `void trace(const std::exception& ex)`
+#### `void debug(const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+#### `void debug(const std::exception& ex)`
+#### `void info(const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+#### `void info(const std::exception& ex)`
+#### `void warn(const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+#### `void warn(const std::exception& ex)`
+#### `void error(const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+#### `void error(const std::exception& ex)`
+#### `void fatal(const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+#### `void fatal(const std::exception& ex)`
+
+Per-level convenience methods. Each has two overloads: exception + template + args, and exception only.
+
+```cpp
+try {
+    riskyDatabaseQuery();
+} catch (const std::exception& ex) {
+    logger.error(ex, "Operation failed for user {name}", "john");
+}
+```
+
+#### `void logWithSourceLocationAndException(LogLevel level, const char* file, int line, const char* function, const std::exception& ex, const std::string& messageTemplate, const Args&... args)`
+
+Combine explicit source location with exception attachment:
+
+```cpp
+try {
+    process();
+} catch (const std::exception& ex) {
+    logger.logWithSourceLocationAndException(
+        minta::LogLevel::ERROR, __FILE__, __LINE__, __func__,
+        ex, "Processing failed for {id}", "id", "req-001");
+}
+```
+
 ---
 
 ### Filtering — Global
@@ -676,6 +741,9 @@ The data structure passed to sinks and formatters for each log event.
 | `properties` | `vector<PlaceholderProperty>` | Structured properties with operator info |
 | `tags` | `std::vector<std::string>` | Tags parsed from `[bracketed]` prefixes in the message template |
 | `locale` | `std::string` | Locale used when rendering this entry |
+| `exceptionType` | `std::string` | Demangled exception class name (empty if no exception attached) |
+| `exceptionMessage` | `std::string` | `ex.what()` result (empty if no exception) |
+| `exceptionChain` | `std::string` | Newline-separated nested exception chain (empty if none) |
 
 ### PlaceholderProperty
 
@@ -847,6 +915,7 @@ Includes source location if captured: `[2026-02-17 12:00:00.000] [INFO] [main.cp
 - `{template}` (original message template)
 - `{source}` (`file:line function`)
 - `{threadId}`
+- `{exception}` (exception type + message + chain; empty if no exception)
 
 Alignment and formatting are supported:
 

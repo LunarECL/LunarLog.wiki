@@ -237,6 +237,66 @@ int main() {
 }
 ```
 
+## Logging Exceptions with Full Context
+
+Attach exceptions to log calls for structured exception data across all formatters. Nested exceptions are unwound automatically:
+
+```cpp
+void riskyDatabaseQuery() {
+    throw std::runtime_error("connection refused: host=db-01 port=5432");
+}
+
+void serviceLayer() {
+    try {
+        riskyDatabaseQuery();
+    } catch (...) {
+        std::throw_with_nested(std::logic_error("DB layer failed"));
+    }
+}
+
+void handleRequest(minta::LunarLog& logger, const Request& req) {
+    auto scope = logger.scope({{"requestId", req.id}});
+
+    try {
+        serviceLayer();
+    } catch (const std::exception& ex) {
+        // Exception + message template — structured formatters get both
+        logger.error(ex, "Request failed for endpoint {path}", "path", req.path);
+    }
+}
+```
+
+Human-readable output:
+```
+[2026-02-18 12:00:00.000] [ERROR] Request failed for endpoint /api/users {requestId=req-001}
+  std::logic_error: DB layer failed
+  --- std::runtime_error: connection refused: host=db-01 port=5432
+```
+
+JSON output includes a structured `"exception"` object:
+```json
+{
+  "message": "Request failed for endpoint /api/users",
+  "exception": {
+    "type": "std::logic_error",
+    "message": "DB layer failed",
+    "chain": "std::runtime_error: connection refused: host=db-01 port=5432"
+  }
+}
+```
+
+For quick error logging without a custom message, use the exception-only overload:
+
+```cpp
+try {
+    riskyOperation();
+} catch (const std::exception& ex) {
+    logger.error(ex);  // message = ex.what()
+}
+```
+
+See [Exception Attachment](Exception-Attachment) for full documentation.
+
 ## Named Sinks with Tag Routing
 
 Route different message categories to dedicated log files using named sinks and tags:
