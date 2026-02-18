@@ -99,6 +99,9 @@ Core message throughput under various conditions.
 | `BM_LogInfo_SingleThread` | Full pipeline (parse, format, enqueue, NullSink write) on a single thread | Baseline single-thread throughput |
 | `BM_LogTrace_Disabled` | TRACE log call with INFO min level — level check short-circuits before any work | Cost of a disabled log call (should be near-zero) |
 | `BM_LogInfo_MultiThread` | Shared logger under 1, 2, 4, and 8 concurrent threads | Lock/queue contention scaling under concurrent writes |
+| `BM_LogInfo_FlushEvery1` | Flush after every message (enqueue + consumer + sink + sync) | Worst-case end-to-end latency per message |
+| `BM_LogInfo_FlushEvery100` | Flush every 100 messages | Balanced latency/throughput trade-off |
+| `BM_LogInfo_FlushEvery1000` | Flush every 1000 messages | High-throughput batch mode pipeline cost |
 
 ### Formatting (`bench_formatting.cpp`)
 
@@ -267,3 +270,59 @@ cmake --build build --target lunar_log_bench -j$(nproc)
 - **Use `--benchmark_filter`** to focus on specific areas. Running the full suite takes longer; targeted runs give faster feedback during development.
 - **Compare `items_per_second`** rather than raw nanoseconds when comparing across machines. Throughput is more portable than absolute timing.
 - **Benchmark your actual configuration.** The suite tests isolated layers. For your specific setup (number of sinks, enrichers, filter rules), the E2E benchmark is the closest proxy — or write a custom benchmark targeting your exact config.
+
+## Flush-Inclusive Throughput
+
+The suite includes benchmarks that call `flush()` at different intervals to measure **end-to-end pipeline throughput** (enqueue + consumer + sink write):
+
+| Benchmark | Flush Frequency | What it measures |
+|-----------|----------------|-----------------|
+| `BM_LogInfo_FlushEvery1` | Every message | Worst-case latency per message |
+| `BM_LogInfo_FlushEvery100` | Every 100 msgs | Balanced throughput/latency |
+| `BM_LogInfo_FlushEvery1000` | Every 1000 msgs | High-throughput batch mode |
+| `BM_LogInfo_SingleThread` | End of run | Enqueue-only throughput |
+
+**Rule of thumb**: if your app flushes frequently (e.g. on every HTTP request), use `FlushEvery1` numbers. For high-throughput logging, use `FlushEvery1000`.
+
+## CI Benchmark Results
+
+> Last updated: 2026-02-19 · macOS (local) · 10 vCPU · Release mode · Google Benchmark v1.9.1
+
+| Benchmark | CPU Time | Throughput |
+|-----------|----------|------------|
+| `BM_EmptyLogger` | 363.7 ns | 2.8M/s |
+| `BM_LogInfo_SingleThread` | 373.7 ns | 2.7M/s |
+| `BM_LogTrace_Disabled` | 12.0 ns | 83.4M/s |
+| `BM_LogInfo_MultiThread/threads:1` | 498.2 ns | 2.0M/s |
+| `BM_LogInfo_MultiThread/threads:2` | 1042.5 ns | 961.1K/s |
+| `BM_LogInfo_MultiThread/threads:4` | 1385.4 ns | 721.9K/s |
+| `BM_LogInfo_MultiThread/threads:8` | 3354.1 ns | 298.2K/s |
+| `BM_LogInfo_FlushEvery1` | 2199.6 ns | 454.6K/s |
+| `BM_LogInfo_FlushEvery100` | 475.3 ns | 2.1M/s |
+| `BM_LogInfo_FlushEvery1000` | 436.3 ns | 2.3M/s |
+| `BM_FormatSimple` | 378.3 ns | 2.6M/s |
+| `BM_FormatComplex` | 2066.9 ns | 483.9K/s |
+| `BM_FormatCacheHit` | 2068.1 ns | 483.5K/s |
+| `BM_FormatCacheMiss` | 1034.5 ns | 967.0K/s |
+| `BM_FormatPipeTransform` | 650.9 ns | 1.5M/s |
+| `BM_FormatIndexed` | 689.1 ns | 1.5M/s |
+| `BM_Filter_None` | 404.9 ns | 2.5M/s |
+| `BM_Filter_MinLevel` | 413.7 ns | 2.4M/s |
+| `BM_Filter_Predicate` | 423.5 ns | 2.4M/s |
+| `BM_Filter_DSL_1Rule` | 406.1 ns | 2.5M/s |
+| `BM_Filter_DSL_5Rules` | 437.9 ns | 2.3M/s |
+| `BM_Filter_DSL_10Rules` | 468.8 ns | 2.1M/s |
+| `BM_Filter_Compact` | 612.3 ns | 1.6M/s |
+| `BM_Filter_TagRouting` | 684.8 ns | 1.5M/s |
+| `BM_Sink_Null` | 386.8 ns | 2.6M/s |
+| `BM_Sink_File_HumanReadable` | 272.1 ns | 3.7M/s |
+| `BM_Sink_File_Json` | 264.1 ns | 3.8M/s |
+| `BM_Sink_File_CompactJson` | 266.7 ns | 3.8M/s |
+| `BM_Sink_Rolling` | 280.4 ns | 3.6M/s |
+| `BM_Enricher_None` | 404.9 ns | 2.5M/s |
+| `BM_Enricher_ThreadId` | 443.2 ns | 2.3M/s |
+| `BM_Enricher_Three` | 525.7 ns | 1.9M/s |
+| `BM_Enricher_Lambda` | 437.6 ns | 2.3M/s |
+| `BM_E2E_Realistic` | 1744.5 ns | 574.4K/s |
+
+*Results vary by hardware. Run locally for your platform.*
