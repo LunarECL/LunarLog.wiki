@@ -25,6 +25,7 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
 - [IFormatter](#iformatter)
 - [FilterRule](#filterrule)
 - [LogEntry](#logentry)
+- [Enrichers](#enrichers)
 - [Enums and Types](#enums-and-types)
 - [Built-in Sinks](#built-in-sinks)
 - [Built-in Formatters](#built-in-formatters)
@@ -542,6 +543,83 @@ Set to `""` to revert to the entry's original locale.
 #### `void flush()`
 
 Flushes all sinks. Called automatically by the destructor.
+
+---
+
+### Enrichers
+
+#### `void enrich(EnricherFn fn)`
+
+Registers an enricher function that runs on every log entry. Enrichers populate `LogEntry::customContext` with metadata before sinks see the entry.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `fn` | `EnricherFn` | — | Function that modifies a `LogEntry`'s context |
+
+**Throws:** `std::logic_error` if called after the first log entry has been emitted.
+
+Enrichers run in registration order. Explicit context (`setContext` / scoped context) overwrites enricher values on key collisions: enricher < `setContext` < scoped context.
+
+```cpp
+logger.enrich(minta::Enrichers::threadId());
+logger.enrich(minta::Enrichers::processId());
+logger.enrich(minta::Enrichers::property("service", "auth-api"));
+logger.enrich([](minta::LogEntry& entry) {
+    entry.customContext["correlationId"] = generateId();
+});
+```
+
+See [Enrichers](Enrichers) for the full guide.
+
+---
+
+### Built-in Enrichers (`Enrichers` namespace)
+
+All functions return `EnricherFn`. Namespace: `minta::Enrichers`.
+
+| Function | Context Key | Value | Evaluation |
+|----------|-------------|-------|------------|
+| `threadId()` | `threadId` | `std::hash<std::thread::id>` as decimal string | Per entry |
+| `processId()` | `processId` | PID from `getpid()` / `GetCurrentProcessId()` | Cached at registration |
+| `machineName()` | `machine` | Hostname from `gethostname()` / `GetComputerNameA()` | Cached at registration |
+| `environment()` | `environment` | `$APP_ENV` then `$ENVIRONMENT` fallback | Cached at registration |
+| `property(key, val)` | *key* | *val* | Cached at registration |
+| `fromEnv(envVar, key)` | *key* | Value of env var *envVar* | Cached at registration |
+| `caller()` | `caller` | Source function name | Per entry (requires `setCaptureSourceLocation(true)`) |
+
+```cpp
+logger.enrich(minta::Enrichers::threadId());
+logger.enrich(minta::Enrichers::machineName());
+logger.enrich(minta::Enrichers::property("version", "2.1.0"));
+logger.enrich(minta::Enrichers::fromEnv("AWS_REGION", "region"));
+```
+
+---
+
+### `EnricherFn`
+
+```cpp
+using EnricherFn = std::function<void(LogEntry&)>;
+```
+
+### `IEnricher`
+
+Interface for polymorphic enrichers. Wrap with a `shared_ptr` capture for use with `enrich()`.
+
+```cpp
+class IEnricher {
+public:
+    virtual ~IEnricher() = default;
+    virtual void enrich(LogEntry& entry) const = 0;
+};
+```
+
+```cpp
+auto enricher = std::make_shared<MyEnricher>();
+logger.enrich([enricher](minta::LogEntry& entry) {
+    enricher->enrich(entry);
+});
+```
 
 ---
 

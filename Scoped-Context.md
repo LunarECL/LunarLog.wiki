@@ -247,4 +247,6 @@ void processOrder(minta::LunarLog& logger, const Order& order) {
 | Move assignment | Clean up existing scope, take ownership |
 | Destructor | Remove scope's frame from the thread-local stack |
 
-See also: [API Reference — Context](API-Reference#context), [Context Capture](Context-Capture)
+See also: [API Reference — Context](API-Reference#context), [Context Capture](Context-Capture), [Enrichers](Enrichers)
+
+> **Precedence:** When enrichers and scoped context set the same key, scoped context wins: enricher < `setContext` < scoped context. See [Enrichers — Precedence Rules](Enrichers#precedence-rules).

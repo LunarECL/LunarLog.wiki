@@ -16,6 +16,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Named Sinks & Tag Routing](Named-Sinks-and-Tag-Routing) | Named sink management, tag-based message routing |
 | [Rolling File Sink](Rolling-File-Sink) | Size/time/hybrid log rotation with cleanup policies |
 | [Exception Attachment](Exception-Attachment) | Attach exceptions to log calls with nested unwinding and type demangling |
+| [Enrichers](Enrichers) | Auto-attach metadata (thread ID, PID, hostname, environment, custom) to every entry |
 | [Compact Filter](Compact-Filter) | Grep-inspired shorthand: `WARN+`, `~keyword`, `ctx:key=val` |
 | [Compact JSON Formatter](Compact-JSON-Formatter) | JSONL output for log pipelines (ELK, Datadog, Loki) |
 | [Filtering](Filtering) | Per-sink levels, predicates, DSL rules |

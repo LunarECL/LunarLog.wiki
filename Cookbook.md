@@ -492,6 +492,54 @@ logger.info("Users: {count|comma}, Revenue: {rev:.2f|comma}",
 // Users: 1,234,567, Revenue: 9,876,543.22
 ```
 
+## Auto-Attaching Metadata with Enrichers
+
+Use enrichers to automatically stamp every log entry with service identity, infrastructure metadata, and per-request correlation — without passing context through every log call:
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::INFO, false);
+
+// Console for development, Compact JSON for pipeline
+logger.addSink<minta::ConsoleSink>(minta::named("console"));
+logger.addSink<minta::FileSink, minta::CompactJsonFormatter>(
+    minta::named("pipeline"), "logs/service.jsonl");
+
+// Service identity — constant for the process lifetime
+logger.enrich(minta::Enrichers::property("service", "order-api"));
+logger.enrich(minta::Enrichers::property("version", "1.4.2"));
+
+// Infrastructure metadata — cached at startup
+logger.enrich(minta::Enrichers::machineName());
+logger.enrich(minta::Enrichers::processId());
+logger.enrich(minta::Enrichers::environment());
+logger.enrich(minta::Enrichers::fromEnv("AWS_REGION", "region"));
+
+// Thread ID for concurrency debugging
+logger.enrich(minta::Enrichers::threadId());
+
+void handleOrder(const OrderRequest& req) {
+    // Per-request context via LogScope — overrides enrichers on collision
+    auto scope = logger.scope({
+        {"correlationId", req.correlationId},
+        {"orderId", req.orderId}
+    });
+
+    logger.info("Processing order for {customer}", "customer", req.customer);
+    // Compact JSON output:
+    // {"@t":"...","@mt":"Processing order for {customer}","customer":"alice",
+    //  "service":"order-api","version":"1.4.2","machine":"web-01",
+    //  "processId":"12345","environment":"production","region":"us-east-1",
+    //  "threadId":"140735201286912","correlationId":"corr-abc","orderId":"ORD-789"}
+
+    chargePayment(req);
+    logger.info("Order complete, charged {amount:.2f}", "amount", req.total);
+}
+```
+
+Every entry automatically carries service name, version, machine, PID, environment, region, and thread ID — without a single `setContext` call. Per-request fields (`correlationId`, `orderId`) are added via `LogScope` and cleaned up automatically.
+
+See [Enrichers](Enrichers) for the full guide.
+
 ## Quick Noise Suppression with Compact Filters
 
 ```cpp

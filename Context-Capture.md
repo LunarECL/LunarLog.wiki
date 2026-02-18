@@ -217,3 +217,11 @@ if (featureEnabled("new_checkout")) {
     newCheckoutFlow(logger);
 }
 ```
+
+## See Also
+
+- **[Enrichers](Enrichers)** — auto-attach metadata (thread ID, PID, hostname, etc.) to every entry without manual `setContext` calls
+- **[Scoped Context (LogScope)](Scoped-Context)** — RAII multi-key scoped context with nesting and shadowing
+
+> **Precedence:** When enrichers, `setContext`, and scoped context set the same key, explicit context wins: enricher < `setContext` < scoped context. See [Enrichers — Precedence Rules](Enrichers#precedence-rules).
+```
