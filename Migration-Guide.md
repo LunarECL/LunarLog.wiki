@@ -4,6 +4,48 @@ Breaking changes by version. Only versions with actual breaking changes are list
 
 ---
 
+## v1.23.0 — ExceptionInfo Extraction
+
+### Breaking: `LogEntry` exception fields replaced with `unique_ptr<ExceptionInfo>`
+
+The three individual exception string fields on `LogEntry` have been consolidated into an optional `std::unique_ptr<detail::ExceptionInfo>` to eliminate per-entry heap allocations when no exception is attached (the common case).
+
+**Before (v1.22.x and earlier):**
+
+```cpp
+if (!entry.exceptionType.empty()) {
+    std::cout << entry.exceptionType << ": " << entry.exceptionMessage;
+    if (!entry.exceptionChain.empty()) {
+        std::cout << "\n" << entry.exceptionChain;
+    }
+}
+```
+
+**After (v1.23.0):**
+
+```cpp
+if (entry.hasException()) {  // or: if (entry.exception)
+    std::cout << entry.exception->type << ": " << entry.exception->message;
+    if (!entry.exception->chain.empty()) {
+        std::cout << "\n" << entry.exception->chain;
+    }
+}
+```
+
+**Field mapping:**
+
+| Old field                | New field                  |
+|--------------------------|----------------------------|
+| `entry.exceptionType`    | `entry.exception->type`    |
+| `entry.exceptionMessage` | `entry.exception->message` |
+| `entry.exceptionChain`   | `entry.exception->chain`   |
+
+**Guard:** Always check `entry.hasException()` or `entry.exception` before accessing. The pointer is `nullptr` when no exception is attached.
+
+**Constructor:** The `LogEntry` constructor no longer accepts the three exception string parameters. If you were constructing `LogEntry` directly in custom sinks/formatters, remove the trailing `exceptionType`, `exceptionMessage`, `exceptionChain` arguments.
+
+---
+
 ## v1.6.0 — Culture-Specific Formatting
 
 ### Breaking: `:d`, `:f`, `:t` format specs now produce date/time output
