@@ -6,6 +6,7 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
 
 - [LunarLog (Main Logger)](#lunarlog)
   - [Constructor / Destructor](#constructor--destructor)
+  - [Fluent Builder (configure)](#fluent-builder-configure)
   - [Log Level](#log-level)
   - [Source Location](#source-location)
   - [Sinks](#sinks)
@@ -17,6 +18,7 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
   - [Template Cache](#template-cache)
   - [Locale](#locale)
   - [Flush](#flush)
+- [LoggerConfiguration](#loggerconfiguration)
 - [LogScope](#logscope)
 - [ContextScope](#contextscope)
 - [SinkProxy](#sinkproxy)
@@ -61,6 +63,25 @@ minta::LunarLog logger(minta::LogLevel::DEBUG, false);
 #### `~LunarLog() noexcept`
 
 Destructor. Calls `flush()` to ensure all buffered messages are written. **All logging threads must be stopped before destroying the logger.** See [Thread Safety](Thread-Safety).
+
+---
+
+### Fluent Builder (configure)
+
+#### `static LoggerConfiguration configure()`
+
+Returns a `LoggerConfiguration` builder for declarative logger setup. Chain configuration methods, then call `build()` to produce a fully-configured `LunarLog` instance.
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::DEBUG)
+    .writeTo<minta::ConsoleSink>("console")
+    .writeTo<minta::FileSink, minta::JsonFormatter>("json-out", "app.json.log")
+    .enrich(minta::Enrichers::threadId())
+    .build();
+```
+
+The returned `LoggerConfiguration` is move-only. See [LoggerConfiguration](#loggerconfiguration) for all builder methods and [Fluent Builder](Fluent-Builder) for the full guide.
 
 ---
 
@@ -655,6 +676,123 @@ logger.sink("json-out")
     .only("important")
     .locale("de_DE");
 ```
+
+---
+
+## LoggerConfiguration
+
+Fluent builder for constructing a fully-configured `LunarLog` instance. Obtained via `LunarLog::configure()`. Non-copyable, move-only.
+
+### Global Configuration Methods
+
+All methods return `LoggerConfiguration&` for chaining.
+
+| Method | Description | Default |
+|--------|-------------|---------|
+| `minLevel(LogLevel level)` | Set minimum log level | `INFO` |
+| `captureSourceLocation(bool enable)` | Enable/disable source location capture | `false` |
+| `rateLimit(size_t maxLogs, std::chrono::milliseconds window)` | Set rate limit | 1000 / 1000ms |
+| `templateCacheSize(size_t size)` | Set template cache size (0 = disable) | 128 |
+| `locale(const std::string& loc)` | Set global locale | `""` (C) |
+| `enrich(EnricherFn fn)` | Register an enricher | — |
+| `filter(const std::string& compact)` | Add compact filter rules | — |
+| `filterRule(const std::string& dsl)` | Add a DSL filter rule | — |
+
+```cpp
+minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::DEBUG)
+    .captureSourceLocation(true)
+    .rateLimit(5000, std::chrono::milliseconds(1000))
+    .templateCacheSize(256)
+    .locale("en_US")
+    .enrich(minta::Enrichers::threadId())
+    .filter("!~heartbeat")
+    .filterRule("level >= INFO")
+```
+
+### writeTo Methods
+
+Add sinks to the builder. Six overloads cover all combinations.
+
+#### Unnamed Sink
+
+```cpp
+template<typename SinkType, typename... Args>
+LoggerConfiguration& writeTo(Args&&... args);
+
+template<typename SinkType, typename FormatterType, typename... Args>
+LoggerConfiguration& writeTo(Args&&... args);
+```
+
+Auto-named `"sink_0"`, `"sink_1"`, etc. `Args` are forwarded to the `SinkType` constructor.
+
+```cpp
+.writeTo<minta::ConsoleSink>()
+.writeTo<minta::FileSink, minta::JsonFormatter>("app.json.log")
+```
+
+#### Named Sink
+
+```cpp
+template<typename SinkType, typename... Args>
+LoggerConfiguration& writeTo(const std::string& name, Args&&... args);
+
+template<typename SinkType, typename FormatterType, typename... Args>
+LoggerConfiguration& writeTo(const std::string& name, Args&&... args);
+```
+
+First argument is the sink name; remaining args go to the constructor.
+
+```cpp
+.writeTo<minta::ConsoleSink>("console")
+.writeTo<minta::FileSink>("app-log", "app.log")
+.writeTo<minta::FileSink, minta::JsonFormatter>("json-out", "app.json.log")
+```
+
+> **SFINAE:** The named overload is disabled when `SinkType` is constructible from `(const std::string&, Args...)` to prevent the name from being consumed as a constructor argument.
+
+#### Named Sink with Lambda Configuration
+
+```cpp
+template<typename SinkType, typename ConfigFn, typename... CtorArgs>
+LoggerConfiguration& writeTo(const std::string& name, ConfigFn&& configure, CtorArgs&&... args);
+
+template<typename SinkType, typename FormatterType, typename ConfigFn, typename... CtorArgs>
+LoggerConfiguration& writeTo(const std::string& name, ConfigFn&& configure, CtorArgs&&... args);
+```
+
+The lambda receives a `SinkProxy&` for inline sink configuration (level, filters, locale, output template, tag routing).
+
+```cpp
+.writeTo<minta::FileSink>("errors",
+    [](minta::SinkProxy& s) {
+        s.level(minta::LogLevel::ERROR)
+         .only("critical")
+         .outputTemplate("[{timestamp:HH:mm:ss}] [{level:u3}] {message}{exception}");
+    }, "errors.log")
+```
+
+See [SinkProxy](#sinkproxy) for all available configuration methods.
+
+### build()
+
+#### `LunarLog build()`
+
+Constructs the configured `LunarLog` instance and returns it by move. Applies all settings, registers enrichers, adds sinks, and starts the background processing thread.
+
+| Behavior | Description |
+|----------|-------------|
+| **Single use** | Throws `std::logic_error` if called more than once |
+| **No sinks** | Prints warning to stderr; returns a silent logger that discards all messages |
+| **Return** | `LunarLog` by move — the builder is consumed |
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .writeTo<minta::ConsoleSink>()
+    .build();
+```
+
+See [Fluent Builder](Fluent-Builder) for the full guide, examples, and comparison with the imperative API.
 
 ---
 

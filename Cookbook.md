@@ -540,6 +540,96 @@ Every entry automatically carries service name, version, machine, PID, environme
 
 See [Enrichers](Enrichers) for the full guide.
 
+## Production Logger Setup with Builder
+
+Use the fluent builder for a self-documenting production configuration. This example combines multiple sinks with independent formatters, enrichers for service identity, global noise filters, and per-sink customization — all in a single expression:
+
+```cpp
+#include "lunar_log.hpp"
+
+minta::LunarLog createProductionLogger() {
+    return minta::LunarLog::configure()
+        .minLevel(minta::LogLevel::DEBUG)
+        .captureSourceLocation(true)
+        .templateCacheSize(512)
+        .locale("en_US")
+
+        // Service identity and infrastructure metadata
+        .enrich(minta::Enrichers::threadId())
+        .enrich(minta::Enrichers::processId())
+        .enrich(minta::Enrichers::machineName())
+        .enrich(minta::Enrichers::environment())
+        .enrich(minta::Enrichers::property("service", "payment-api"))
+        .enrich(minta::Enrichers::property("version", APP_VERSION))
+        .enrich(minta::Enrichers::fromEnv("AWS_REGION", "region"))
+
+        // Suppress common noise globally
+        .filter("!~heartbeat !~health")
+
+        // Console: compact human-readable, INFO+ for development/ops
+        .writeTo<minta::ConsoleSink>("console",
+            [](minta::SinkProxy& s) {
+                s.level(minta::LogLevel::INFO)
+                 .outputTemplate("[{timestamp:HH:mm:ss}] [{level:u3}] {message}");
+            })
+
+        // Compact JSON: pipeline output for ELK/Datadog/Loki
+        .writeTo<minta::FileSink, minta::CompactJsonFormatter>("pipeline",
+            [](minta::SinkProxy& s) {
+                s.level(minta::LogLevel::INFO);
+            }, "logs/service.jsonl")
+
+        // Full JSON: audit trail, restricted to audit/security tags
+        .writeTo<minta::FileSink, minta::JsonFormatter>("audit",
+            [](minta::SinkProxy& s) {
+                s.only("audit")
+                 .only("security");
+            }, "logs/audit.json")
+
+        // Error file: errors only, German locale for EU compliance reports
+        .writeTo<minta::FileSink>("errors",
+            [](minta::SinkProxy& s) {
+                s.level(minta::LogLevel::ERROR)
+                 .locale("de_DE");
+            }, "logs/errors.log")
+
+        // Rolling debug log: daily rotation, 7-day retention, 50MB cap
+        .writeTo<minta::RollingFileSink>(
+            minta::RollingPolicy::daily("logs/debug.log")
+                .maxSize(50 * 1024 * 1024)
+                .maxFiles(7))
+
+        .build();
+}
+
+int main() {
+    auto logger = createProductionLogger();
+
+    logger.info("Service started on port {port}", "port", 8080);
+
+    // Per-request context via LogScope
+    {
+        auto scope = logger.scope({{"requestId", "req-001"}, {"userId", "u-42"}});
+
+        logger.info("Processing order {orderId}", "orderId", "ORD-789");
+        logger.info("[audit] Payment charged {amount:.2f}", "amount", 99.99);
+
+        try {
+            riskyOperation();
+        } catch (const std::exception& ex) {
+            logger.error(ex, "Operation failed for order {orderId}", "orderId", "ORD-789");
+        }
+    }
+    // Scope context removed automatically
+
+    return 0;
+}
+```
+
+Every log entry carries service name, version, machine, PID, environment, region, and thread ID from enrichers. The audit sink only receives `[audit]` and `[security]` tagged messages. The error sink uses German locale for EU reports. The pipeline sink outputs compact JSON for log aggregators. The debug rolling file rotates daily with a 50 MB cap and 7-day retention.
+
+See [Fluent Builder](Fluent-Builder) for the full guide and all `writeTo` variants.
+
 ## Quick Noise Suppression with Compact Filters
 
 ```cpp
