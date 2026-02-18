@@ -8,6 +8,10 @@ LunarLog is header-only. No compilation of the library itself is needed.
 
 Download [`single_include/lunar_log.hpp`](https://github.com/LunarECL/LunarLog/blob/master/single_include/lunar_log.hpp) and drop it into your project:
 
+```bash
+wget https://raw.githubusercontent.com/LunarECL/LunarLog/master/single_include/lunar_log.hpp
+```
+
 ```cpp
 #include "lunar_log.hpp"
 ```
@@ -17,7 +21,21 @@ Compile with C++11 or later:
 g++ -std=c++11 -I . main.cpp -o main
 ```
 
-### Option 2: CMake Subdirectory
+### Option 2: CMake FetchContent (recommended for CMake projects)
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(
+    LunarLog
+    GIT_REPOSITORY https://github.com/LunarECL/LunarLog.git
+    GIT_TAG v1.21.0
+)
+FetchContent_MakeAvailable(LunarLog)
+
+target_link_libraries(YourTarget PRIVATE LunarLog)
+```
+
+### Option 3: CMake Subdirectory
 
 ```bash
 git clone https://github.com/LunarECL/LunarLog.git
@@ -29,7 +47,54 @@ add_subdirectory(LunarLog)
 target_link_libraries(YourTarget PRIVATE LunarLog)
 ```
 
-### Option 3: Include Directory
+### Option 4: vcpkg
+
+> **Note:** The vcpkg port is pending acceptance into the official registry. In the meantime, you can use LunarLog's bundled port as a [custom overlay](https://learn.microsoft.com/en-us/vcpkg/concepts/overlay-ports):
+
+```bash
+# From your project directory (assuming LunarLog is cloned alongside)
+vcpkg install lunarlog --overlay-ports=../LunarLog/ports
+```
+
+Once available in the vcpkg registry:
+```bash
+vcpkg install lunarlog
+```
+
+Then in your `CMakeLists.txt`:
+```cmake
+find_package(LunarLog CONFIG REQUIRED)
+target_link_libraries(YourTarget PRIVATE LunarLog::LunarLog)
+```
+
+### Option 5: Conan
+
+> **Note:** The Conan recipe is pending acceptance into [conan-center-index](https://github.com/conan-io/conan-center-index). In the meantime, you can export the bundled recipe locally:
+
+```bash
+cd LunarLog/packaging/conan
+conan create . --version 1.21.0
+```
+
+Once available in Conan Center, add to your `conanfile.txt`:
+```ini
+[requires]
+lunarlog/1.21.0
+```
+
+Or `conanfile.py`:
+```python
+def requirements(self):
+    self.requires("lunarlog/1.21.0")
+```
+
+Then in your `CMakeLists.txt`:
+```cmake
+find_package(LunarLog CONFIG REQUIRED)
+target_link_libraries(YourTarget PRIVATE LunarLog::LunarLog)
+```
+
+### Option 6: Include Directory
 
 Copy the `include/` folder into your project and add it to your include path:
 ```bash
