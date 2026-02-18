@@ -17,6 +17,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Rolling File Sink](Rolling-File-Sink) | Size/time/hybrid log rotation with cleanup policies |
 | [Exception Attachment](Exception-Attachment) | Attach exceptions to log calls with nested unwinding and type demangling |
 | [Enrichers](Enrichers) | Auto-attach metadata (thread ID, PID, hostname, environment, custom) to every entry |
+| [Source Location Macros](Source-Location-Macros) | Convenience macros (`LUNAR_INFO`, etc.) that capture file/line/function automatically |
 | [Fluent Builder](Fluent-Builder) | Declarative logger configuration via `LunarLog::configure()` with fluent chaining |
 | [Compact Filter](Compact-Filter) | Grep-inspired shorthand: `WARN+`, `~keyword`, `ctx:key=val` |
 | [Compact JSON Formatter](Compact-JSON-Formatter) | JSONL output for log pipelines (ELK, Datadog, Loki) |

@@ -102,6 +102,27 @@ logger.sink("sink_0").outputTemplate("[{timestamp:yyyy-MM-dd HH:mm:ss}] [{level:
 This only affects `HumanReadableFormatter` sinks. JSON/XML sinks ignore it.
 
 
+## Source Location Macros (Optional)
+
+Include `<lunar_log/macros.hpp>` for convenience macros that automatically capture file, line, and function — no need to call `setCaptureSourceLocation(true)`:
+
+```cpp
+#include "lunar_log.hpp"
+#include <lunar_log/macros.hpp>
+
+int main() {
+    minta::LunarLog logger(minta::LogLevel::INFO);
+
+    LUNAR_INFO(logger, "Hello, {name}!", "name", "world");
+    LUNAR_WARN(logger, "Disk usage at {pct}%", "pct", 85);
+    // Source location is captured automatically in each call
+
+    return 0;
+}
+```
+
+All six levels have macros: `LUNAR_TRACE`, `LUNAR_DEBUG`, `LUNAR_INFO`, `LUNAR_WARN`, `LUNAR_ERROR`, `LUNAR_FATAL`. Exception variants (`LUNAR_ERROR_EX`, etc.) are also available. See [Source Location Macros](Source-Location-Macros) for the full reference.
+
 ## Log Levels
 
 From lowest to highest severity:

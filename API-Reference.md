@@ -28,6 +28,7 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
 - [FilterRule](#filterrule)
 - [LogEntry](#logentry)
 - [Enrichers](#enrichers)
+- [Source Location Macros](#source-location-macros)
 - [Enums and Types](#enums-and-types)
 - [Built-in Sinks](#built-in-sinks)
 - [Built-in Formatters](#built-in-formatters)
@@ -1032,6 +1033,67 @@ All transform functions live in `minta::detail` and have the signature `std::str
 | `applyTransforms(value, transforms)` | Apply a transform chain to a formatted value |
 
 The `Transform` struct holds `name` (string) and `arg` (string, empty if no argument).
+
+---
+
+## Source Location Macros
+
+Header: `<lunar_log/macros.hpp>`
+
+Convenience macros that capture `__FILE__`, `__LINE__`, and `__func__` at the call site. All macros are guarded by `#ifndef LUNAR_LOG_NO_MACROS`.
+
+### Standard Macros
+
+Each calls `logWithSourceLocation()` after a level check that short-circuits argument evaluation.
+
+| Macro | Signature | Calls |
+|-------|-----------|-------|
+| `LUNAR_LOG` | `LUNAR_LOG(logger, level, ...)` | `logWithSourceLocation(level, __FILE__, __LINE__, __func__, ...)` |
+| `LUNAR_TRACE` | `LUNAR_TRACE(logger, ...)` | `LUNAR_LOG(logger, TRACE, ...)` |
+| `LUNAR_DEBUG` | `LUNAR_DEBUG(logger, ...)` | `LUNAR_LOG(logger, DEBUG, ...)` |
+| `LUNAR_INFO` | `LUNAR_INFO(logger, ...)` | `LUNAR_LOG(logger, INFO, ...)` |
+| `LUNAR_WARN` | `LUNAR_WARN(logger, ...)` | `LUNAR_LOG(logger, WARN, ...)` |
+| `LUNAR_ERROR` | `LUNAR_ERROR(logger, ...)` | `LUNAR_LOG(logger, ERROR, ...)` |
+| `LUNAR_FATAL` | `LUNAR_FATAL(logger, ...)` | `LUNAR_LOG(logger, FATAL, ...)` |
+
+```cpp
+#include <lunar_log/macros.hpp>
+
+LUNAR_INFO(logger, "User {name} logged in", "name", "alice");
+```
+
+### Exception Macros
+
+Each calls `logWithSourceLocationAndException()` with an attached `std::exception`.
+
+| Macro | Signature | Calls |
+|-------|-----------|-------|
+| `LUNAR_LOG_EX` | `LUNAR_LOG_EX(logger, level, ex, ...)` | `logWithSourceLocationAndException(level, __FILE__, __LINE__, __func__, ex, ...)` |
+| `LUNAR_TRACE_EX` | `LUNAR_TRACE_EX(logger, ex, ...)` | `LUNAR_LOG_EX(logger, TRACE, ex, ...)` |
+| `LUNAR_DEBUG_EX` | `LUNAR_DEBUG_EX(logger, ex, ...)` | `LUNAR_LOG_EX(logger, DEBUG, ex, ...)` |
+| `LUNAR_INFO_EX` | `LUNAR_INFO_EX(logger, ex, ...)` | `LUNAR_LOG_EX(logger, INFO, ex, ...)` |
+| `LUNAR_WARN_EX` | `LUNAR_WARN_EX(logger, ex, ...)` | `LUNAR_LOG_EX(logger, WARN, ex, ...)` |
+| `LUNAR_ERROR_EX` | `LUNAR_ERROR_EX(logger, ex, ...)` | `LUNAR_LOG_EX(logger, ERROR, ex, ...)` |
+| `LUNAR_FATAL_EX` | `LUNAR_FATAL_EX(logger, ex, ...)` | `LUNAR_LOG_EX(logger, FATAL, ex, ...)` |
+
+```cpp
+try {
+    connectToDatabase();
+} catch (const std::exception& ex) {
+    LUNAR_ERROR_EX(logger, ex, "Connection failed for {host}", "host", "db-01");
+}
+```
+
+### LUNAR_LOG_NO_MACROS
+
+Define before including the header to suppress all 14 macros:
+
+```cpp
+#define LUNAR_LOG_NO_MACROS
+#include <lunar_log/macros.hpp>   // no macros defined
+```
+
+See [Source Location Macros](Source-Location-Macros) for the full guide, design notes, and comparison with the manual API.
 
 ---
 
