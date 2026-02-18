@@ -716,6 +716,76 @@ logger.info("{item,-25} {price,10:.2f|comma}", "item", "Widget Pro", "price", 12
 // → "Widget Pro                 1,234.56"
 ```
 
+## Performance Tuning — Using Benchmarks to Profile Your Configuration
+
+Use the benchmark suite to compare different configurations and measure their cost. This recipe shows how to isolate specific overheads and make informed tuning decisions.
+
+### Comparing Sink Overhead
+
+Run sink benchmarks to see how much each sink type costs:
+
+```bash
+./build/bench/lunar_log_bench --benchmark_filter="BM_Sink"
+```
+
+Example output:
+
+```
+BM_Sink_Null                 240 ns    238 ns   4.2M items/s
+BM_Sink_File_HumanReadable   680 ns    450 ns   2.2M items/s
+BM_Sink_File_Json            890 ns    620 ns   1.6M items/s
+BM_Sink_File_CompactJson     750 ns    530 ns   1.9M items/s
+BM_Sink_Rolling              710 ns    470 ns   2.1M items/s
+```
+
+The delta between `BM_Sink_Null` and each file sink tells you the combined formatter + I/O cost. If JSON overhead is too high for your throughput budget, consider CompactJson — it produces less output per entry and is typically faster.
+
+### Measuring Filter Chain Cost
+
+Compare the marginal cost of adding DSL filter rules:
+
+```bash
+./build/bench/lunar_log_bench --benchmark_filter="BM_Filter_DSL"
+```
+
+If `BM_Filter_DSL_10Rules` is significantly slower than `BM_Filter_DSL_1Rule`, consolidate rules or switch to compact filters (`logger.filter("WARN+ !~heartbeat")`) which are parsed once at configuration time.
+
+### Enricher Budget
+
+Measure how much your enricher chain costs per log entry:
+
+```bash
+./build/bench/lunar_log_bench --benchmark_filter="BM_Enricher"
+```
+
+Compare `BM_Enricher_None` (baseline) against `BM_Enricher_Three` (ThreadId + ProcessId + Property). Cached enrichers like `processId()` and `property()` have near-zero per-entry cost; dynamic enrichers like `threadId()` evaluate on every entry. If enricher overhead dominates, consider whether all enrichers need to be dynamic.
+
+### Template Cache Effectiveness
+
+Compare cache hit vs miss performance:
+
+```bash
+./build/bench/lunar_log_bench --benchmark_filter="BM_FormatCache"
+```
+
+If the gap between `BM_FormatCacheHit` and `BM_FormatCacheMiss` is large and your application uses many distinct templates, increase the cache:
+
+```cpp
+logger.setTemplateCacheSize(512);  // default is 128
+```
+
+### Full Pipeline Baseline
+
+The E2E benchmark measures a realistic production configuration:
+
+```bash
+./build/bench/lunar_log_bench --benchmark_filter="BM_E2E"
+```
+
+This includes 3 sinks (NullSink + JSON file + Rolling error file), 2 enrichers, a WARN+ filter, and tag routing — with `flush()` per iteration. Use this as your baseline and compare against it after configuration changes.
+
+See [Benchmark Suite](Benchmark-Suite) for the full guide.
+
 ## Production Log Pipeline with Compact JSON
 
 Use `CompactJsonFormatter` for high-volume production pipelines where every byte matters:

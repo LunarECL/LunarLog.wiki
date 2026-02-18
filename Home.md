@@ -27,6 +27,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Custom Sinks & Formatters](Custom-Sinks-and-Formatters) | Extending LunarLog |
 | [Thread Safety](Thread-Safety) | Concurrency contract, do's and don'ts |
 | [Rate Limiting](Rate-Limiting) | Built-in flood protection |
+| [Benchmark Suite](Benchmark-Suite) | Performance benchmarks: build, run, interpret results, CI integration |
 | [Cookbook](Cookbook) | Real-world recipes and patterns |
 | [Contributing](Contributing) | How to contribute to LunarLog |
 | [Migration Guide](Migration-Guide) | Breaking changes by version |
