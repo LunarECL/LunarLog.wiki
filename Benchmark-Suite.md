@@ -8,6 +8,19 @@ Use these benchmarks to:
 - Measure the overhead of filters, enrichers, and tag routing
 - Validate that configuration changes don't regress throughput
 
+## v1.22.0 CoW Optimization Notes
+
+v1.22.0 replaces several hot-path deep copies with immutable snapshot sharing (`std::shared_ptr<const T>` + copy-on-write updates).
+
+| Operation | Before | After |
+|-----------|--------|-------|
+| Per-sink filter check | `vector<FilterRule>` deep copy | `shared_ptr` refcount bump |
+| Template cache hit | `vector<PlaceholderInfo>` deep copy | `shared_ptr` refcount bump |
+| Global filter eval | Evaluated inside mutex | Snapshot outside mutex |
+| Tag routing check | `set<string>` evaluated inside lock | Snapshot outside lock |
+
+This change is internal only — public APIs and expected behavior are unchanged.
+
 ## Building the Benchmark Suite
 
 Benchmarks are opt-in and disabled by default. Enable them with the `LUNARLOG_BUILD_BENCHMARKS` CMake option:

@@ -29,10 +29,16 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Thread Safety](Thread-Safety) | Concurrency contract, do's and don'ts |
 | [Rate Limiting](Rate-Limiting) | Built-in flood protection |
 | [Benchmark Suite](Benchmark-Suite) | Performance benchmarks: build, run, interpret results, CI integration |
+| [Copy-on-Write Optimization](Copy-on-Write-Optimization) | v1.22.0 internal CoW optimization design and performance impact |
 | [Cookbook](Cookbook) | Real-world recipes and patterns |
 | [Contributing](Contributing) | How to contribute to LunarLog |
 | [Migration Guide](Migration-Guide) | Breaking changes by version |
 
+
+## Latest Release
+
+- **v1.22.0**: copy-on-write optimization for filter/template/tag snapshot paths (internal performance improvement, no API changes).
+- Details: [Copy-on-Write Optimization](Copy-on-Write-Optimization)
 
 ## Quick Links
 
