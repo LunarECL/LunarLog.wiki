@@ -878,6 +878,29 @@ For `JSON` and `XML` formatters, this call is a no-op.
 
 Includes `file`, `line`, `function` if captured. Includes `context` if set. Properties with `@` operator emit native JSON types.
 
+### CompactJsonFormatter
+
+JSONL output optimized for log pipelines. Short `@`-prefixed keys, flattened properties, single-line output.
+
+```json
+{"@t":"2026-02-18T00:30:05.123Z","@l":"WRN","@mt":"Connection to {host} failed","@i":"a1b2c3d4","host":"db-01"}
+```
+
+- `@l` omitted for INFO level
+- Properties at top level (not nested)
+- User keys starting with `@` escaped to `@@`
+- `includeRenderedMessage(true)` adds `@m` field
+
+```cpp
+logger.addSink<minta::FileSink, minta::CompactJsonFormatter>("logs/app.jsonl");
+
+// Optional: include rendered message
+auto fmt = minta::detail::make_unique<minta::CompactJsonFormatter>();
+fmt->includeRenderedMessage(true);
+```
+
+See [Compact JSON Formatter](Compact-JSON-Formatter) for full details.
+
 ### XmlFormatter
 
 ```xml

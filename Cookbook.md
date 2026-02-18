@@ -517,3 +517,33 @@ Alignment works with format specifiers and pipe transforms:
 logger.info("{item,-25} {price,10:.2f|comma}", "item", "Widget Pro", "price", 1234.56);
 // → "Widget Pro                 1,234.56"
 ```
+
+## Production Log Pipeline with Compact JSON
+
+Use `CompactJsonFormatter` for high-volume production pipelines where every byte matters:
+
+```cpp
+minta::LunarLog logger(minta::LogLevel::INFO, false);
+
+// Console for development
+logger.addSink<minta::ConsoleSink>(minta::named("console"));
+
+// Compact JSONL for pipeline (ELK, Datadog, Loki)
+logger.addSink<minta::FileSink, minta::CompactJsonFormatter>(
+    minta::named("pipeline"), "logs/app.jsonl");
+
+// Full JSON for audit (keep all details)
+logger.addSink<minta::FileSink, minta::JsonFormatter>(
+    minta::named("audit"), "logs/audit.json");
+
+logger.sink("audit").only("audit").level(minta::LogLevel::INFO);
+
+logger.info("User {name} logged in from {ip}", "name", "alice", "ip", "10.0.0.1");
+// console: human-readable
+// pipeline: {"@t":"...","@mt":"User {name} logged in from {ip}","name":"alice","ip":"10.0.0.1"}
+// audit: (not received — no [audit] tag)
+
+logger.info("[audit] Sensitive action by {user}", "user", "admin");
+// pipeline: {"@t":"...","@mt":"[audit] Sensitive action by {user}","@tags":["audit"],"user":"admin"}
+// audit: full JSON with all fields
+```

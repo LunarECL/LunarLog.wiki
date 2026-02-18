@@ -231,3 +231,9 @@ logger.info("Order {@orderId} total: {amount:n}", "orderId", 12345, "amount", 99
 ```
 
 Note: `@orderId` → native number in JSON. `amount` without `@` → string.
+
+## Compact JSON
+
+For production pipelines where payload size matters, use `CompactJsonFormatter` instead. It produces single-line JSONL with short keys and flattened properties.
+
+See [Compact JSON Formatter](Compact-JSON-Formatter) for the full guide.
