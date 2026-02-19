@@ -37,8 +37,8 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 
 ## Latest Release
 
-- **v1.22.0**: copy-on-write optimization for filter/template/tag snapshot paths (internal performance improvement, no API changes).
-- Details: [Copy-on-Write Optimization](Copy-on-Write-Optimization)
+- **v1.23.0**: LogEntry lightweight refactor — exception fields extracted into `unique_ptr<ExceptionInfo>` (breaking change for custom formatters). See [Migration Guide](Migration-Guide).
+- **v1.22.0**: copy-on-write optimization for filter/template/tag snapshot paths (internal, no API changes). See [Copy-on-Write Optimization](Copy-on-Write-Optimization).
 
 ## Quick Links
 
