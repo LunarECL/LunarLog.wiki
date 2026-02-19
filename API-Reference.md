@@ -958,9 +958,7 @@ The data structure passed to sinks and formatters for each log event.
 | `properties` | `vector<PlaceholderProperty>` | Structured properties with operator info |
 | `tags` | `std::vector<std::string>` | Tags parsed from `[bracketed]` prefixes in the message template |
 | `locale` | `std::string` | Locale used when rendering this entry |
-| `exceptionType` | `std::string` | Demangled exception class name (empty if no exception attached) |
-| `exceptionMessage` | `std::string` | `ex.what()` result (empty if no exception) |
-| `exceptionChain` | `std::string` | Newline-separated nested exception chain (empty if none) |
+| `exception` | `std::unique_ptr<detail::ExceptionInfo>` | `nullptr` when no exception attached; otherwise holds `type`, `message`, `chain`. Check with `hasException()` before accessing. |
 
 ### PlaceholderProperty
 

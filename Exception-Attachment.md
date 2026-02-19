@@ -12,7 +12,7 @@ When logging inside a `catch` block, pass the exception object as the first argu
 | **Message** | Result of `what()` with nullptr safety |
 | **Chain** | Nested exceptions unwound via `std::rethrow_if_nested` |
 
-These are stored in `LogEntry::exceptionType`, `LogEntry::exceptionMessage`, and `LogEntry::exceptionChain`, and rendered by every built-in formatter.
+These are stored in `LogEntry::exception` as a `std::unique_ptr<detail::ExceptionInfo>` (null when no exception is attached), and rendered by every built-in formatter. Access via `entry.exception->type`, `entry.exception->message`, `entry.exception->chain`, guarded by `entry.hasException()`.
 
 ## API Reference
 
@@ -113,7 +113,7 @@ try {
 }
 ```
 
-The chain is stored as a newline-separated string in `LogEntry::exceptionChain`, with each line in the format `Type: message`.
+The chain is stored as a newline-separated string in `entry.exception->chain`, with each line in the format `Type: message`.
 
 ## Formatter Output
 
