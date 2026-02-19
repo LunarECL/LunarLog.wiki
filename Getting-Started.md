@@ -28,7 +28,7 @@ include(FetchContent)
 FetchContent_Declare(
     LunarLog
     GIT_REPOSITORY https://github.com/LunarECL/LunarLog.git
-    GIT_TAG v1.23.0
+    GIT_TAG v1.24.0
 )
 FetchContent_MakeAvailable(LunarLog)
 
@@ -73,19 +73,19 @@ target_link_libraries(YourTarget PRIVATE LunarLog::LunarLog)
 
 ```bash
 cd LunarLog/packaging/conan
-conan create . --version 1.23.0
+conan create . --version 1.24.0
 ```
 
 Once available in Conan Center, add to your `conanfile.txt`:
 ```ini
 [requires]
-lunarlog/1.23.0
+lunarlog/1.24.0
 ```
 
 Or `conanfile.py`:
 ```python
 def requirements(self):
-    self.requires("lunarlog/1.23.0")
+    self.requires("lunarlog/1.24.0")
 ```
 
 Then in your `CMakeLists.txt`:

@@ -1156,6 +1156,29 @@ Writes to stdout. Default formatter: `HumanReadableFormatter`.
 logger.addSink<minta::ConsoleSink>();
 ```
 
+### ColorConsoleSink
+
+Drop-in alternative to `ConsoleSink` that colorizes the `[LEVEL]` bracket with ANSI escape codes. Message body is left uncolored. Color is auto-disabled when stdout is not a TTY or `NO_COLOR` / `LUNAR_LOG_NO_COLOR` is set.
+
+```cpp
+logger.addSink<minta::ColorConsoleSink>();
+
+// Runtime toggle
+auto& sink = /* get sink reference */;
+sink.setColor(false);  // disable color
+```
+
+| Level | Color |
+|-------|-------|
+| TRACE | dim |
+| DEBUG | cyan |
+| INFO  | green |
+| WARN  | yellow |
+| ERROR | red |
+| FATAL | bold red |
+
+See [Color Console Sink](Color-Console-Sink) for full documentation.
+
 ### FileSink
 
 Writes to a file. Default formatter: `HumanReadableFormatter`.
