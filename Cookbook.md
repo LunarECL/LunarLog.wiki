@@ -716,6 +716,74 @@ logger.info("{item,-25} {price,10:.2f|comma}", "item", "Widget Pro", "price", 12
 // → "Widget Pro                 1,234.56"
 ```
 
+## Async File Logging for Latency-Sensitive Paths
+
+Wrap slow sinks in `AsyncSink` so request threads don’t block on I/O:
+
+```cpp
+minta::AsyncOptions async;
+async.queueSize = 8192;
+async.overflowPolicy = minta::OverflowPolicy::DropOldest;
+async.flushIntervalMs = 1000;
+
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::INFO)
+    .writeTo<minta::AsyncSink<minta::FileSink>>("fast-file", async, std::string("logs/app.log"))
+    .writeTo<minta::ConsoleSink>("console")
+    .build();
+
+logger.info("Accepted request {id}", "id", "req-001");
+```
+
+Use `DropOldest` or `DropNewest` for backpressure-free operation. Use `Block` only when durability matters more than latency.
+
+## Custom BatchedSink for Bulk Delivery
+
+Use `BatchedSink` as a base when your destination prefers grouped writes:
+
+```cpp
+class BulkSink : public minta::BatchedSink {
+public:
+    BulkSink()
+        : minta::BatchedSink(minta::BatchOptions()
+              .setBatchSize(200)
+              .setFlushIntervalMs(2000)
+              .setMaxRetries(5)) {}
+
+    ~BulkSink() noexcept override { stopAndFlush(); }
+
+protected:
+    void writeBatch(const std::vector<const minta::LogEntry*>& batch) override {
+        // bulk insert / bulk API call
+    }
+};
+```
+
+Pattern: keep `writeBatch()` small and deterministic; let retries happen in the base class.
+
+## Reliable HTTP Log Shipping with HttpSink
+
+Send logs to a central collector with custom auth headers:
+
+```cpp
+minta::HttpSinkOptions http("https://logs.example.com/v1/ingest");
+http.setHeader("Authorization", "Bearer ${TOKEN}")
+    .setContentType("application/x-ndjson")
+    .setBatchSize(100)
+    .setFlushIntervalMs(3000)
+    .setTimeoutMs(10000)
+    .setMaxRetries(3)
+    .setRetryDelayMs(1000);
+
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::INFO)
+    .writeTo<minta::HttpSink>("remote", http)
+    .writeTo<minta::FileSink>("fallback", "logs/fallback.log")
+    .build();
+```
+
+If network jitter affects app latency, wrap the HTTP sink in `AsyncSink<HttpSink>`.
+
 ## Performance Tuning — Using Benchmarks to Profile Your Configuration
 
 Use the benchmark suite to compare different configurations and measure their cost. This recipe shows how to isolate specific overheads and make informed tuning decisions.

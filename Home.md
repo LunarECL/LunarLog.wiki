@@ -15,6 +15,10 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Culture-Specific Formatting](Culture-Specific-Formatting) | Locale-aware numbers, dates, times |
 | [Named Sinks & Tag Routing](Named-Sinks-and-Tag-Routing) | Named sink management, tag-based message routing |
 | [Rolling File Sink](Rolling-File-Sink) | Size/time/hybrid log rotation with cleanup policies |
+| [Async Sink](Async-Sink) | Non-blocking async decorator with bounded queue and overflow policies |
+| [Batched Sink](Batched-Sink) | Abstract batched delivery base class with timer, retry, and flush hooks |
+| [Syslog Sink](Syslog-Sink) | POSIX syslog integration with facility and level mapping |
+| [HTTP Sink](HTTP-Sink) | Batched HTTP/HTTPS log delivery with JSONL payloads |
 | [Color Console Sink](Color-Console-Sink) | ANSI-colored console output with per-level colors and TTY auto-detection |
 | [Exception Attachment](Exception-Attachment) | Attach exceptions to log calls with nested unwinding and type demangling |
 | [Enrichers](Enrichers) | Auto-attach metadata (thread ID, PID, hostname, environment, custom) to every entry |
@@ -38,6 +42,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 
 ## Latest Release
 
+- **v1.25.0**: `AsyncSink`, `BatchedSink`, `SyslogSink`, `HttpSink` — async decorator, batched delivery, POSIX syslog, HTTP/HTTPS log shipping. See [Async Sink](Async-Sink), [Batched Sink](Batched-Sink), [Syslog Sink](Syslog-Sink), [HTTP Sink](HTTP-Sink).
 - **v1.24.0**: `ColorConsoleSink` — ANSI-colored console output with per-level colors, TTY auto-detection, `NO_COLOR` standard support. GitHub templates, Codecov integration. See [Color Console Sink](Color-Console-Sink).
 - **v1.23.0**: LogEntry lightweight refactor — exception fields extracted into `unique_ptr<ExceptionInfo>` (breaking change for custom formatters). See [Migration Guide](Migration-Guide).
 - **v1.22.0**: copy-on-write optimization for filter/template/tag snapshot paths (internal, no API changes). See [Copy-on-Write Optimization](Copy-on-Write-Optimization).

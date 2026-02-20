@@ -31,6 +31,13 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
 - [Source Location Macros](#source-location-macros)
 - [Enums and Types](#enums-and-types)
 - [Built-in Sinks](#built-in-sinks)
+  - [ConsoleSink](#consolesink)
+  - [ColorConsoleSink](#colorconsolesink)
+  - [FileSink](#filesink)
+  - [AsyncSink (template)](#asyncsink-template)
+  - [BatchedSink (abstract)](#batchedsink-abstract)
+  - [SyslogSink](#syslogsink)
+  - [HttpSink](#httpsink)
 - [Built-in Formatters](#built-in-formatters)
 
 ---
@@ -1191,6 +1198,154 @@ logger.addSink<minta::FileSink, minta::JsonFormatter>("app.json");
 | Constructor Parameter | Type | Description |
 |----------------------|------|-------------|
 | `filename` | `std::string` | Path to the log file |
+
+### AsyncSink (template)
+
+Asynchronous sink decorator that wraps another sink type.
+
+```cpp
+logger.addSink<minta::AsyncSink<minta::FileSink>>("app.log");
+```
+
+#### OverflowPolicy
+
+```cpp
+enum class OverflowPolicy {
+    Block,
+    DropOldest,
+    DropNewest
+};
+```
+
+#### AsyncOptions
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `queueSize` | `size_t` | `8192` | Max queued entries |
+| `overflowPolicy` | `OverflowPolicy` | `DropNewest` | Overflow behavior |
+| `flushIntervalMs` | `size_t` | `0` | Periodic flush interval (0 = disabled) |
+
+#### Public API (`AsyncSink<SinkType>`)
+
+| Method | Signature |
+|--------|-----------|
+| Constructor (default options) | `template<typename... Args> explicit AsyncSink(Args&&... args)` |
+| Constructor (custom options) | `template<typename... Args> explicit AsyncSink(AsyncOptions opts, Args&&... args)` |
+| `write` | `void write(const LogEntry& entry) override` |
+| `flush` | `void flush() override` |
+| `droppedCount` | `size_t droppedCount() const` |
+| `innerSink` | `SinkType* innerSink()` |
+| `innerSink` (const) | `const SinkType* innerSink() const` |
+
+### BatchedSink (abstract)
+
+Reusable base sink for batch delivery.
+
+#### BatchOptions
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `batchSize_` | `size_t` | `100` | Flush threshold |
+| `flushIntervalMs_` | `size_t` | `5000` | Timer flush interval (0 = disabled) |
+| `maxQueueSize_` | `size_t` | `10000` | Max buffered entries before drop |
+| `maxRetries_` | `size_t` | `3` | Retry count when `writeBatch()` throws |
+| `retryDelayMs_` | `size_t` | `100` | Retry delay in ms |
+
+| Setter | Signature |
+|--------|-----------|
+| `setBatchSize` | `BatchOptions& setBatchSize(size_t n)` |
+| `setFlushIntervalMs` | `BatchOptions& setFlushIntervalMs(size_t ms)` |
+| `setMaxQueueSize` | `BatchOptions& setMaxQueueSize(size_t n)` |
+| `setMaxRetries` | `BatchOptions& setMaxRetries(size_t n)` |
+| `setRetryDelayMs` | `BatchOptions& setRetryDelayMs(size_t ms)` |
+
+#### Public API (`BatchedSink`)
+
+| Method | Signature |
+|--------|-----------|
+| Constructor | `explicit BatchedSink(BatchOptions opts = BatchOptions())` |
+| Destructor | `virtual ~BatchedSink() noexcept` |
+| `stopAndFlush` | `void stopAndFlush() noexcept` |
+| `write` | `void write(const LogEntry& entry) final` |
+| `flush` | `void flush() override` |
+| `options` | `const BatchOptions& options() const` |
+| `droppedCount` | `size_t droppedCount() const` |
+
+#### Protected hooks (`BatchedSink`)
+
+| Method | Signature |
+|--------|-----------|
+| `writeBatch` | `virtual void writeBatch(const std::vector<const LogEntry*>& batch)` |
+| `onFlush` | `virtual void onFlush()` |
+| `onBatchError` | `virtual void onBatchError(const std::exception& e, size_t retryCount)` |
+
+### SyslogSink
+
+POSIX syslog sink (`#ifndef _WIN32`).
+
+#### SyslogOptions
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `facility_` | `int` | `LOG_USER` | Facility code for `openlog()` |
+| `logopt_` | `int` | `LOG_PID \| LOG_NDELAY` | `openlog()` options |
+| `includeLevel_` | `bool` | `false` | Prefix message with `[LEVEL] ` |
+
+| Setter | Signature |
+|--------|-----------|
+| `setFacility` | `SyslogOptions& setFacility(int f)` |
+| `setLogopt` | `SyslogOptions& setLogopt(int o)` |
+| `setIncludeLevel` | `SyslogOptions& setIncludeLevel(bool b)` |
+
+#### Public API (`SyslogSink`)
+
+| Method | Signature |
+|--------|-----------|
+| Constructor | `explicit SyslogSink(const std::string& ident, SyslogOptions opts = SyslogOptions())` |
+| Destructor | `~SyslogSink() noexcept` |
+| `write` | `void write(const LogEntry& entry) override` |
+| `toSyslogPriority` | `static int toSyslogPriority(LogLevel level)` |
+
+### HttpSink
+
+Batched HTTP sink based on `BatchedSink`.
+
+#### HttpSinkOptions
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `url` | `std::string` | required | HTTP/HTTPS endpoint |
+| `contentType` | `std::string` | `"application/json"` | `Content-Type` value |
+| `headers` | `std::map<std::string,std::string>` | `{}` | Additional HTTP headers |
+| `timeoutMs` | `size_t` | `10000` | Request timeout |
+| `verifySsl` | `bool` | `true` | HTTPS certificate verification |
+| `batchSize` | `size_t` | `50` | Batch size |
+| `flushIntervalMs` | `size_t` | `5000` | Timer flush interval |
+| `maxRetries` | `size_t` | `3` | Retry count |
+| `maxQueueSize` | `size_t` | `10000` | Max buffered entries |
+| `retryDelayMs` | `size_t` | `1000` | Retry delay in ms |
+
+| Setter | Signature |
+|--------|-----------|
+| Constructor | `explicit HttpSinkOptions(const std::string& url_)` |
+| `setHeader` | `HttpSinkOptions& setHeader(const std::string& key, const std::string& val)` |
+| `setContentType` | `HttpSinkOptions& setContentType(const std::string& ct)` |
+| `setTimeoutMs` | `HttpSinkOptions& setTimeoutMs(size_t ms)` |
+| `setBatchSize` | `HttpSinkOptions& setBatchSize(size_t n)` |
+| `setFlushIntervalMs` | `HttpSinkOptions& setFlushIntervalMs(size_t ms)` |
+| `setMaxRetries` | `HttpSinkOptions& setMaxRetries(size_t n)` |
+| `setMaxQueueSize` | `HttpSinkOptions& setMaxQueueSize(size_t n)` |
+| `setVerifySsl` | `HttpSinkOptions& setVerifySsl(bool v)` |
+| `setRetryDelayMs` | `HttpSinkOptions& setRetryDelayMs(size_t ms)` |
+
+#### Public API (`HttpSink`)
+
+| Method | Signature |
+|--------|-----------|
+| Constructor | `explicit HttpSink(HttpSinkOptions opts)` |
+| Destructor | `~HttpSink() noexcept` |
+
+(`write()` / `flush()` are inherited from `BatchedSink`.)
 
 ---
 

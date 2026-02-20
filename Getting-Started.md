@@ -151,6 +151,18 @@ logger.addSink<minta::FileSink, minta::JsonFormatter>("app.json.log");
 
 // File sink with XML format
 logger.addSink<minta::FileSink, minta::XmlFormatter>("app.xml.log");
+
+// Async wrapper (non-blocking file writes)
+#include <lunar_log/sink/async_sink.hpp>
+logger.addSink<minta::AsyncSink<minta::FileSink>>("app-async.log");
+
+// Syslog (Linux/macOS only)
+#include <lunar_log/sink/syslog_sink.hpp>
+logger.addSink<minta::SyslogSink>("my-app");
+
+// HTTP sink (batched JSONL over HTTP)
+#include <lunar_log/sink/http_sink.hpp>
+logger.addSink<minta::HttpSink>(minta::HttpSinkOptions("http://localhost:8080/logs"));
 ```
 
 > **Important:** Add all sinks before the first log call. Adding sinks after logging starts throws `std::logic_error`. See [Thread Safety](Thread-Safety).
