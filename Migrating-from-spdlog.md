@@ -2,7 +2,7 @@
 
 This guide maps common spdlog usage patterns to LunarLog.
 
-> **Note:** Examples below target spdlog v1.x (C++11). spdlog v2.x raised the minimum to C++17 and switched to `std::format` / fmt — the API patterns remain similar but some headers and formatting details differ.
+> **Note:** Examples below target spdlog v1.x (C++11). spdlog v2.x raised the minimum to C++17 and restructured some internals (e.g. `async_logger` → `async_sink`) — the core API patterns remain similar but some headers differ.
 
 > Scope: API examples here use only LunarLog interfaces defined in:
 > - `include/lunar_log/log_source.hpp`
