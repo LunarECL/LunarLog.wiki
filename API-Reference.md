@@ -29,10 +29,13 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
 - [LogEntry](#logentry)
 - [Enrichers](#enrichers)
 - [Source Location Macros](#source-location-macros)
+- [Global Logger](#global-logger)
+- [Global Macros](#global-macros)
 - [Enums and Types](#enums-and-types)
 - [Built-in Sinks](#built-in-sinks)
   - [ConsoleSink](#consolesink)
   - [ColorConsoleSink](#colorconsolesink)
+  - [CallbackSink](#callbacksink)
   - [FileSink](#filesink)
   - [AsyncSink (template)](#asyncsink-template)
   - [BatchedSink (abstract)](#batchedsink-abstract)
@@ -1102,6 +1105,90 @@ See [Source Location Macros](Source-Location-Macros) for the full guide, design 
 
 ---
 
+## Global Logger
+
+Header: `<lunar_log/global.hpp>`
+
+`minta::Log` is a static facade over a process-wide `LunarLog` instance.
+
+### Lifecycle / Access
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `configure` | `static GlobalLoggerConfiguration configure()` | Returns builder wrapper. `build()` sets global instance. |
+| `init` | `static void init(LunarLog&& logger)` | Install pre-built logger as global instance. |
+| `shutdown` | `static void shutdown()` | Clear global logger instance. |
+| `isInitialized` | `static bool isInitialized()` | Returns whether a global logger is configured. |
+| `instance` | `static std::shared_ptr<LunarLog> instance()` | Returns shared handle to global logger. Throws if not initialized. |
+| `flush` | `static void flush()` | Flush all sinks on global logger. |
+
+```cpp
+minta::Log::configure()
+    .minLevel(minta::LogLevel::INFO)
+    .writeTo<minta::ConsoleSink>()
+    .build();
+
+minta::Log::info("Started");
+minta::Log::shutdown();
+```
+
+### Logging Methods (`minta::Log`)
+
+| Method | Signature |
+|--------|-----------|
+| `trace` | `template<typename... Args> static void trace(const std::string& msg, Args&&... args)` |
+| `debug` | `template<typename... Args> static void debug(const std::string& msg, Args&&... args)` |
+| `info` | `template<typename... Args> static void info(const std::string& msg, Args&&... args)` |
+| `warn` | `template<typename... Args> static void warn(const std::string& msg, Args&&... args)` |
+| `error` | `template<typename... Args> static void error(const std::string& msg, Args&&... args)` |
+| `fatal` | `template<typename... Args> static void fatal(const std::string& msg, Args&&... args)` |
+| `log` | `template<typename... Args> static void log(LogLevel level, const std::string& msg, Args&&... args)` |
+
+### Exception Overloads (`minta::Log`)
+
+| Method | Signature |
+|--------|-----------|
+| `log` | `template<typename... Args> static void log(LogLevel level, const std::exception& ex, const std::string& msg, Args&&... args)` |
+| `log` | `static void log(LogLevel level, const std::exception& ex)` |
+| `trace` | `template<typename... Args> static void trace(const std::exception& ex, const std::string& msg, Args&&... args)` |
+| `trace` | `static void trace(const std::exception& ex)` |
+| `debug` | `template<typename... Args> static void debug(const std::exception& ex, const std::string& msg, Args&&... args)` |
+| `debug` | `static void debug(const std::exception& ex)` |
+| `info` | `template<typename... Args> static void info(const std::exception& ex, const std::string& msg, Args&&... args)` |
+| `info` | `static void info(const std::exception& ex)` |
+| `warn` | `template<typename... Args> static void warn(const std::exception& ex, const std::string& msg, Args&&... args)` |
+| `warn` | `static void warn(const std::exception& ex)` |
+| `error` | `template<typename... Args> static void error(const std::exception& ex, const std::string& msg, Args&&... args)` |
+| `error` | `static void error(const std::exception& ex)` |
+| `fatal` | `template<typename... Args> static void fatal(const std::exception& ex, const std::string& msg, Args&&... args)` |
+| `fatal` | `static void fatal(const std::exception& ex)` |
+
+### `GlobalLoggerConfiguration`
+
+Builder wrapper returned by `Log::configure()`. Mirrors `LoggerConfiguration` (`minLevel`, `captureSourceLocation`, `rateLimit`, `templateCacheSize`, `locale`, `enrich`, `filter`, `filterRule`, and all `writeTo` overloads).
+
+#### `void build()`
+Builds a `LunarLog` via internal `LoggerConfiguration` and installs it through `Log::init()`.
+
+---
+
+## Global Macros
+
+Header: `<lunar_log/global.hpp>`
+
+Defined unless `LUNAR_LOG_NO_GLOBAL_MACROS` is set.
+
+| Macro | Expands to |
+|-------|------------|
+| `LUNAR_GTRACE(...)` | `::minta::Log::trace(__VA_ARGS__)` |
+| `LUNAR_GDEBUG(...)` | `::minta::Log::debug(__VA_ARGS__)` |
+| `LUNAR_GINFO(...)` | `::minta::Log::info(__VA_ARGS__)` |
+| `LUNAR_GWARN(...)` | `::minta::Log::warn(__VA_ARGS__)` |
+| `LUNAR_GERROR(...)` | `::minta::Log::error(__VA_ARGS__)` |
+| `LUNAR_GFATAL(...)` | `::minta::Log::fatal(__VA_ARGS__)` |
+
+---
+
 ## Enums and Types
 
 ### LogLevel
@@ -1116,6 +1203,17 @@ enum class LogLevel {
     FATAL = 5
 };
 ```
+
+### ConsoleStream
+
+```cpp
+enum class ConsoleStream {
+    StdOut,
+    StdErr
+};
+```
+
+Selects target stream for `ConsoleSink` / `ColorConsoleSink`.
 
 ### FilterPredicate
 
@@ -1157,23 +1255,37 @@ inline SinkName named(const char* name);
 
 ### ConsoleSink
 
-Writes to stdout. Default formatter: `HumanReadableFormatter`.
+Writes to standard console stream. Default formatter: `HumanReadableFormatter`.
 
 ```cpp
-logger.addSink<minta::ConsoleSink>();
+logger.addSink<minta::ConsoleSink>(); // StdOut
+logger.addSink<minta::ConsoleSink>(minta::ConsoleStream::StdErr);
 ```
+
+| Constructor | Description |
+|-------------|-------------|
+| `explicit ConsoleSink(ConsoleStream stream = ConsoleStream::StdOut)` | Select output stream (`StdOut` / `StdErr`) |
 
 ### ColorConsoleSink
 
-Drop-in alternative to `ConsoleSink` that colorizes the `[LEVEL]` bracket with ANSI escape codes. Message body is left uncolored. Color is auto-disabled when stdout is not a TTY or `NO_COLOR` / `LUNAR_LOG_NO_COLOR` is set.
+Drop-in alternative to `ConsoleSink` that colorizes the `[LEVEL]` bracket with ANSI escape codes. Message body is left uncolored. Color is auto-disabled when target stream is not a TTY or `NO_COLOR` / `LUNAR_LOG_NO_COLOR` is set.
 
 ```cpp
-logger.addSink<minta::ColorConsoleSink>();
+logger.addSink<minta::ColorConsoleSink>(); // StdOut
+logger.addSink<minta::ColorConsoleSink>(minta::ConsoleStream::StdErr);
 
 // Runtime toggle
 auto& sink = /* get sink reference */;
 sink.setColor(false);  // disable color
 ```
+
+| Constructor / Method | Signature |
+|----------------------|-----------|
+| Constructor | `explicit ColorConsoleSink(ConsoleStream stream = ConsoleStream::StdOut)` |
+| `setColor` | `void setColor(bool enabled)` |
+| `isColorEnabled` | `bool isColorEnabled() const` |
+| `colorize` | `static std::string colorize(const std::string& text, LogLevel level)` |
+| `getColorCode` | `static const char* getColorCode(LogLevel level)` |
 
 | Level | Color |
 |-------|-------|
@@ -1185,6 +1297,37 @@ sink.setColor(false);  // disable color
 | FATAL | bold red |
 
 See [Color Console Sink](Color-Console-Sink) for full documentation.
+
+### CallbackSink
+
+Sink that forwards entries to user callbacks.
+
+```cpp
+// Raw LogEntry callback
+logger.addSink<minta::CallbackSink>(
+    minta::CallbackSink::EntryCallback(
+        [](const minta::LogEntry& e) {
+            // custom handling
+        }));
+
+// Formatted string callback (CompactJsonFormatter default)
+logger.addSink<minta::CallbackSink>(
+    minta::CallbackSink::StringCallback(
+        [](const std::string& line) {
+            // send line to external system
+        }));
+```
+
+| Type / Method | Signature |
+|---------------|-----------|
+| `EntryCallback` | `using EntryCallback = std::function<void(const LogEntry&)>` |
+| `StringCallback` | `using StringCallback = std::function<void(const std::string&)>` |
+| Constructor (entry) | `explicit CallbackSink(EntryCallback cb)` |
+| Constructor (string) | `explicit CallbackSink(StringCallback cb, std::unique_ptr<IFormatter> fmt = nullptr)` |
+| `write` | `void write(const LogEntry& entry) override` |
+| `flush` | `void flush() override` *(no-op)* |
+
+String variant uses `CompactJsonFormatter` when `fmt == nullptr`.
 
 ### FileSink
 

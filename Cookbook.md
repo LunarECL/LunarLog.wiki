@@ -854,6 +854,77 @@ This includes 3 sinks (NullSink + JSON file + Rolling error file), 2 enrichers, 
 
 See [Benchmark Suite](Benchmark-Suite) for the full guide.
 
+## CallbackSink for Metrics Collection
+
+Use `EntryCallback` when you want direct access to structured fields.
+
+```cpp
+struct Metrics {
+    std::atomic<uint64_t> errorCount{0};
+    std::atomic<uint64_t> totalCount{0};
+} metrics;
+
+auto logger = minta::LunarLog::configure()
+    .writeTo<minta::CallbackSink>(
+        minta::CallbackSink::EntryCallback(
+            [&](const minta::LogEntry& entry) {
+                metrics.totalCount.fetch_add(1, std::memory_order_relaxed);
+                if (entry.level >= minta::LogLevel::ERROR) {
+                    metrics.errorCount.fetch_add(1, std::memory_order_relaxed);
+                }
+            }))
+    .writeTo<minta::FileSink>("app.log")
+    .build();
+```
+
+Pattern: keep callback work O(1) and non-blocking.
+
+## CallbackSink to Bridge External Systems
+
+Use `StringCallback` when the receiver expects line-oriented payloads.
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .writeTo<minta::CallbackSink>(
+        minta::CallbackSink::StringCallback(
+            [&](const std::string& line) {
+                telemetryClient.enqueue(line);   // async sender queue
+            }))
+    .build();
+
+logger.info("Payment approved for {orderId}", "orderId", "ORD-42");
+```
+
+If you need a specific payload shape, pass a custom formatter to `CallbackSink`.
+
+## Global Logger Pattern (`minta::Log`)
+
+Use static logging where dependency injection is impractical (legacy code, utility layer, startup path).
+
+```cpp
+#include <lunar_log/global.hpp>
+
+void initLogging() {
+    minta::Log::configure()
+        .minLevel(minta::LogLevel::INFO)
+        .writeTo<minta::ConsoleSink>()
+        .writeTo<minta::FileSink>("app.log")
+        .build();
+}
+
+void runWorker(const std::string& jobId) {
+    LUNAR_GINFO("Worker started: {jobId}", "jobId", jobId);
+    try {
+        process(jobId);
+        LUNAR_GINFO("Worker finished: {jobId}", "jobId", jobId);
+    } catch (const std::exception& ex) {
+        minta::Log::error(ex, "Worker failed: {jobId}", "jobId", jobId);
+    }
+}
+```
+
+For tests, replace global logger per test case with `Log::init(std::move(testLogger))` and call `Log::shutdown()` in teardown.
+
 ## Production Log Pipeline with Compact JSON
 
 Use `CompactJsonFormatter` for high-volume production pipelines where every byte matters:

@@ -20,6 +20,8 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Syslog Sink](Syslog-Sink) | POSIX syslog integration with facility and level mapping |
 | [HTTP Sink](HTTP-Sink) | Batched HTTP/HTTPS log delivery with JSONL payloads |
 | [Color Console Sink](Color-Console-Sink) | ANSI-colored console output with per-level colors and TTY auto-detection |
+| [Callback Sink](Callback-Sink) | Deliver log entries to user callbacks (`EntryCallback`, `StringCallback`) |
+| [Global Logger](Global-Logger) | Process-wide static logger facade (`minta::Log`) and `LUNAR_G*` macros |
 | [Exception Attachment](Exception-Attachment) | Attach exceptions to log calls with nested unwinding and type demangling |
 | [Enrichers](Enrichers) | Auto-attach metadata (thread ID, PID, hostname, environment, custom) to every entry |
 | [Source Location Macros](Source-Location-Macros) | Convenience macros (`LUNAR_INFO`, etc.) that capture file/line/function automatically |
@@ -42,6 +44,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 
 ## Latest Release
 
+- **v1.26.0**: `CallbackSink`, `ConsoleStream` (`stdout`/`stderr` selection), `minta::Log` global static logger + `LUNAR_G*` macros. See [Callback Sink](Callback-Sink), [Global Logger](Global-Logger), [API Reference](API-Reference).
 - **v1.25.0**: `AsyncSink`, `BatchedSink`, `SyslogSink`, `HttpSink` — async decorator, batched delivery, POSIX syslog, HTTP/HTTPS log shipping. See [Async Sink](Async-Sink), [Batched Sink](Batched-Sink), [Syslog Sink](Syslog-Sink), [HTTP Sink](HTTP-Sink).
 - **v1.24.0**: `ColorConsoleSink` — ANSI-colored console output with per-level colors, TTY auto-detection, `NO_COLOR` standard support. GitHub templates, Codecov integration. See [Color Console Sink](Color-Console-Sink).
 - **v1.23.0**: LogEntry lightweight refactor — exception fields extracted into `unique_ptr<ExceptionInfo>` (breaking change for custom formatters). See [Migration Guide](Migration-Guide).
