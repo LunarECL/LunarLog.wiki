@@ -10,19 +10,19 @@ The goal is practical trade-off analysis, not marketing.
 
 ## Feature matrix
 
-| Feature | LunarLog | spdlog | Boost.Log | glog |
-|---|---|---|---|---|
-| Header-only | ✅ | ✅ | ❌ | ❌ |
-| Minimum C++ standard | C++11 | C++11 | C++11 | C++14 |
-| External dependencies | 0 | fmt (or bundled fmt) | Boost | gflags (optional) |
-| Structured logging | ✅ (JSON / CLEF / XML) | ❌ | Partial | ❌ |
-| Message templates | ✅ | ❌ | ❌ | ❌ |
-| Named parameters | ✅ | ❌ | ❌ | ❌ |
-| Pipe transforms | ✅ (18 built-in) | ❌ | ❌ | ❌ |
-| Filter DSL | ✅ | ❌ | ❌ | ❌ |
-| Async logging | ✅ (`AsyncSink` decorator) | ✅ (`async_logger`) | ✅ | ❌ |
-| Enrichers | ✅ | ❌ | ❌ | ❌ |
-| Scoped context | ✅ | ❌ | ✅ (attributes) | ❌ |
+| Feature | LunarLog | spdlog v1.x | spdlog v2.x | Boost.Log | glog |
+|---|---|---|---|---|---|
+| Header-only | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Minimum C++ standard | C++11 | C++11 | C++17 | C++11 | C++14 |
+| External dependencies | 0 | fmt (or bundled) | std::format / fmt | Boost | gflags (optional) |
+| Structured logging | ✅ (JSON / CLEF / XML) | ❌ | ❌ | Partial | ❌ |
+| Message templates | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Named parameters | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Pipe transforms | ✅ (18 built-in) | ❌ | ❌ | ❌ | ❌ |
+| Filter DSL | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Async logging | ✅ (`AsyncSink` decorator) | ✅ (`async_logger`) | ✅ (`async_logger`) | ✅ | ❌ |
+| Enrichers | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Scoped context | ✅ | ❌ | ❌ | ✅ (attributes) | ❌ |
 
 ## Where LunarLog is strong
 
@@ -40,6 +40,6 @@ The goal is practical trade-off analysis, not marketing.
 ## Which one should you choose?
 
 - Choose **LunarLog** when structured logging, template semantics, context enrichment, and filter expressiveness matter more than maximum raw throughput.
-- Choose **spdlog** when you primarily need high-performance classic logging with a very mature ecosystem.
+- Choose **spdlog** when you primarily need high-performance classic logging with a very mature ecosystem. Note: spdlog v2.x requires C++17 and uses `std::format` (C++20) or fmt as the formatting backend.
 - Choose **Boost.Log** when your project is already deeply integrated with Boost and its attribute model.
 - Choose **glog** when you need a minimal Google-style logging workflow and its conventions fit your codebase.
