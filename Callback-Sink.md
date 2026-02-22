@@ -11,16 +11,16 @@ Header: `<lunar_log/sink/callback_sink.hpp>`
 Receives raw `LogEntry`.
 
 ```cpp
-#include <lunar_log/lunar_log.hpp>
+#include <lunar_log.hpp>
 #include <lunar_log/sink/callback_sink.hpp>
 
-std::vector<minta::LogEntry> captured;
+std::vector<std::string> captured;
 
 auto logger = minta::LunarLog::configure()
     .writeTo<minta::CallbackSink>(
         minta::CallbackSink::EntryCallback(
             [&](const minta::LogEntry& e) {
-                captured.push_back(e);
+                captured.push_back(e.message); // LogEntry is move-only; store derived data
             }))
     .build();
 

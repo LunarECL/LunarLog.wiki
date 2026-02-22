@@ -184,10 +184,10 @@ public:
     }
 
     void write(const minta::LogEntry& entry) override {
-        entries.push_back(entry);
+        entries.push_back(entry.message);
     }
 
-    std::vector<minta::LogEntry> entries;
+    std::vector<std::string> entries;
 };
 
 TEST(MyTest, LogsCorrectMessage) {

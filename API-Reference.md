@@ -47,7 +47,7 @@ Complete reference for all public APIs in LunarLog. Namespace: `minta`.
 
 ## LunarLog
 
-The main logger class. Non-copyable, non-movable.
+The main logger class. Non-copyable but move-constructible (move assignment is deleted).
 
 ### Constructor / Destructor
 
@@ -294,6 +294,8 @@ Log with explicit source location (instead of relying on `setCaptureSourceLocati
 #### `void logWithContext(LogLevel level, const char* file, int line, const char* function, const std::string& messageTemplate, const Args&... args)`
 
 Log with source location and current context snapshot.
+
+> ⚠️ Deprecated alias: `logWithContext()` is a backward-compatibility alias of `logWithSourceLocation()`. Prefer `logWithSourceLocation()`. 
 
 ### Exception Overloads
 
@@ -877,9 +879,9 @@ Base class for all sinks. Extend this to create custom sinks.
 | `void setLocale(const std::string& locale)` | Set per-sink locale (delegates to formatter) |
 | `std::string getLocale() const` | Get per-sink locale |
 | `bool passesFilter(const LogEntry& entry) const` | Check if entry passes this sink's filters |
-| `void setFormatter(std::unique_ptr<IFormatter> fmt)` | Set the formatter (call from constructor) |
-| `void setTransport(std::unique_ptr<ITransport> transport)` | Set the transport (call from constructor) |
-| `IFormatter* formatter() const` | Access the formatter |
+| `void setFormatter(std::unique_ptr<IFormatter> fmt)` | Set the formatter (call from constructor). **Protected on `ISink`** (used by sink implementations / friend helpers such as `SinkProxy`). |
+| `void setTransport(std::unique_ptr<ITransport> transport)` | Set the transport (call from constructor). **Protected on `ISink`** (used by sink implementations / friend helpers such as `SinkProxy`). |
+| `IFormatter* formatter() const` | Access the formatter. **Protected on `ISink`** (used by sink implementations / friend helpers such as `SinkProxy`). |
 
 See [Custom Sinks and Formatters](Custom-Sinks-and-Formatters) for examples.
 
@@ -919,7 +921,7 @@ Base class for all formatters.
 | `virtual std::string format(const LogEntry& entry) const` | **Override this.** Returns the formatted log string. |
 | `void setLocale(const std::string& locale)` | Set formatter locale (thread-safe) |
 | `std::string getLocale() const` | Get formatter locale (thread-safe) |
-| `std::string localizedMessage(const LogEntry& entry) const` | Returns re-rendered message if locale differs from entry |
+| `std::string localizedMessage(const LogEntry& entry) const` | Returns re-rendered message if locale differs from entry. **Protected on `IFormatter`** (for formatter subclasses). |
 
 ### Built-in Formatters
 
@@ -1246,8 +1248,7 @@ inline SinkName named(const char* name);
 
 | Function | Description |
 |----------|-------------|
-| `std::string getLevelString(LogLevel level)` | Returns `"TRACE"`, `"DEBUG"`, etc. |
-| `LogLevel getLevelFromString(const std::string& s)` | Parses level string (case-insensitive) |
+| `const char* getLevelString(LogLevel level)` | Returns `"TRACE"`, `"DEBUG"`, etc. |
 
 ---
 

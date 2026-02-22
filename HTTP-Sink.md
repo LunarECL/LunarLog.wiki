@@ -54,6 +54,7 @@ opts.setHeader("Authorization", "Bearer token123")
 | `batchSize` | `size_t` | 50 | Entries per batch |
 | `flushIntervalMs` | `size_t` | 5000 | Periodic flush interval |
 | `maxRetries` | `size_t` | 3 | Retry count on HTTP failure |
+| `retryDelayMs` | `size_t` | 1000 | Delay between retry attempts |
 | `maxQueueSize` | `size_t` | 10000 | Maximum buffered entries |
 
 ## Payload Format
@@ -61,8 +62,8 @@ opts.setHeader("Authorization", "Bearer token123")
 Each batch is sent as JSONL (one Compact JSON log entry per line):
 
 ```
-{"@t":"2026-02-19T12:00:00.000Z","@l":"Information","@mt":"User {name} logged in","name":"alice"}
-{"@t":"2026-02-19T12:00:01.000Z","@l":"Warning","@mt":"Disk usage at {pct}%","pct":"85"}
+{"@t":"2026-02-19T12:00:00.000Z","@mt":"User {name} logged in","name":"alice"}
+{"@t":"2026-02-19T12:00:01.000Z","@l":"WRN","@mt":"Disk usage at {pct}%","pct":"85"}
 ```
 
 ## Service Integration Examples

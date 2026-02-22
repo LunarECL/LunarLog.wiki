@@ -80,5 +80,6 @@ LogEntry entry{level, message, timestamp, ...};
 
 // After (explicit constructor — preferred)
 LogEntry entry(level, message, timestamp, templateStr, templateHash,
-               arguments, file, line, function, customContext, properties, locale);
+               arguments, file, line, function, customContext, properties,
+               tags, locale, threadId);
 ```

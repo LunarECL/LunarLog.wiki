@@ -21,9 +21,9 @@ logger.error("Connection refused to {host}", "host", "db-primary");
 |----------|--------|
 | Linux | Supported |
 | macOS / BSD | Supported |
-| Windows | **Not available** — compile-time `#error` |
+| Windows | Not available — definitions are silently excluded (`#ifndef _WIN32`), no compile-time `#error` |
 
-Including `syslog_sink.hpp` on Windows produces a compile-time error. Use `FileSink` or a custom EventLog sink on Windows.
+On Windows, `syslog_sink.hpp` emits no SyslogSink definitions (guarded by `#ifndef _WIN32`). Use `FileSink` or a custom EventLog sink on Windows.
 
 ## SyslogOptions
 
@@ -78,14 +78,14 @@ log stream --predicate 'process == "my-app"' --level debug
 
 ## Lifecycle
 
-- `openlog()` is called in the constructor with the identity string stored internally.
-- `closelog()` is called in the destructor.
-- The identity string (`m_ident`) is a `std::string` member, so the pointer passed to `openlog()` remains valid for the lifetime of the sink.
+- `openlog()` is called in the constructor.
+- `closelog()` is called when the last SyslogSink instance is destroyed.
+- The identity is stored in a process-global static buffer (`globalIdent()`, `static char buf[256]`) protected by `identMutex()`, not a per-instance `std::string` member.
 
 ## Thread Safety
 
 - `syslog()` is thread-safe on POSIX systems (per POSIX.1-2001).
-- No additional locking is needed in `SyslogSink::write()`.
+- `SyslogSink::write()` also uses `std::lock_guard<std::mutex> lock(identMutex())` to serialize access around process-global ident/openlog state.
 
 ## API Reference
 

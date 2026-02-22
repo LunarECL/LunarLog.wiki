@@ -69,13 +69,13 @@ minta::LunarLog logger(minta::LogLevel::INFO, false);
 logger.addSink<minta::ColorConsoleSink>("color-console");
 
 // Force color on (e.g. when writing to a file that will be displayed in a terminal)
-logger.getSink("color-console")->setColor(true);
+logger.sink("color-console").setColor(true);
 
 // Force color off
-logger.getSink("color-console")->setColor(false);
+logger.sink("color-console").setColor(false);
 
 // Query current state
-bool enabled = logger.getSink("color-console")->isColorEnabled();
+bool enabled = logger.sink("color-console").isColorEnabled();
 ```
 
 ## Static Utilities

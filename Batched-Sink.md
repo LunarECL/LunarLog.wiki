@@ -51,7 +51,7 @@ opts.setBatchSize(200)
 | `flushIntervalMs_` | `size_t` | 5000 | Periodic flush interval (0 = disabled) |
 | `maxQueueSize_` | `size_t` | 10000 | Maximum buffered entries before dropping |
 | `maxRetries_` | `size_t` | 3 | Retry count on `writeBatch` failure |
-| `retryDelayMs_` | `size_t` | 1000 | Delay between retries |
+| `retryDelayMs_` | `size_t` | 100 | Delay between retries |
 
 ## Implementing a Custom Batched Sink
 
@@ -126,7 +126,7 @@ The destructor stops the timer thread and flushes any remaining buffered entries
 
 | Method | Description |
 |--------|-------------|
-| `writeBatch(batch)` | **Pure virtual** — process a batch of entry pointers |
+| `writeBatch(batch)` | Virtual hook — process a batch of entry pointers (base default drops/discards batch) |
 | `onFlush()` | Called after successful batch delivery |
 | `onBatchError(e, retryCount)` | Called when writeBatch throws |
 
