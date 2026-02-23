@@ -32,6 +32,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [HTTP Sink](HTTP-Sink) | Batched HTTP/HTTPS log delivery with JSONL payloads |
 | [Color Console Sink](Color-Console-Sink) | ANSI-colored console output with per-level colors and TTY auto-detection |
 | [Callback Sink](Callback-Sink) | Deliver log entries to user callbacks |
+| [Sub-Logger](Sub-Logger) | Nested pipelines with independent filters, enrichers, and sinks |
 | [Building Your Own Sink](Building-Your-Own-Sink) | Implement custom sinks: ISink → BaseSink → BatchedSink → AsyncSink |
 
 ## Filtering & Context

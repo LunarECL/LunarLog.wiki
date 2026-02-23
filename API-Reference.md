@@ -787,6 +787,24 @@ The lambda receives a `SinkProxy&` for inline sink configuration (level, filters
 
 See [SinkProxy](#sinkproxy) for all available configuration methods.
 
+### subLogger()
+
+#### `LoggerConfiguration& subLogger(const std::string& name, std::function<void(SubLoggerConfiguration&)> configFn)`
+
+Adds a sub-logger with independent filters, enrichers, and sinks. The sub-logger receives all entries that pass the parent's global filter, then applies its own pipeline.
+
+```cpp
+.subLogger("errors", [](SubLoggerConfiguration& sub) {
+    sub.filter("ERROR+")
+       .enrich(Enrichers::property("pipeline", "alerts"))
+       .writeTo<CallbackSink>("alert", alertFn);
+})
+```
+
+`SubLoggerConfiguration` supports: `minLevel()`, `filter()`, `filterRule()`, `enrich()`, `writeTo()` (named and unnamed variants).
+
+See [Sub-Logger](Sub-Logger) for the full guide.
+
 ### build()
 
 #### `LunarLog build()`
