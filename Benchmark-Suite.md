@@ -299,43 +299,43 @@ The suite includes benchmarks that call `flush()` at different intervals to meas
 
 ## CI Benchmark Results
 
-> Last updated: 2026-02-24 · Ubuntu (GitHub Actions) · 4 vCPU @ 3219 MHz · Release mode · Google Benchmark v1.9.1
+> Last updated: 2026-02-24 · Ubuntu (GitHub Actions) · 4 vCPU @ 3241 MHz · Release mode · Google Benchmark v1.9.1
 
 | Benchmark | CPU Time | Throughput |
 |-----------|----------|------------|
-| `BM_EmptyLogger` | 1406.9 ns | 721.2K/s |
-| `BM_LogInfo_SingleThread` | 1332.4 ns | 750.7K/s |
-| `BM_LogTrace_Disabled` | 14.9 ns | 66.9M/s |
-| `BM_LogInfo_MultiThread/threads:1` | 1311.3 ns | 763.0K/s |
-| `BM_LogInfo_MultiThread/threads:2` | 1809.9 ns | 553.1K/s |
-| `BM_LogInfo_MultiThread/threads:4` | 2907.9 ns | 344.5K/s |
-| `BM_LogInfo_MultiThread/threads:8` | 3498.8 ns | 288.0K/s |
-| `BM_LogInfo_FlushEvery1` | 11206.3 ns | 90.0K/s |
-| `BM_LogInfo_FlushEvery100` | 1625.9 ns | 616.9K/s |
-| `BM_LogInfo_FlushEvery1000` | 1644.6 ns | 610.2K/s |
-| `BM_FormatSimple` | 1384.0 ns | 724.6K/s |
-| `BM_FormatComplex` | 5388.3 ns | 190.3K/s |
-| `BM_FormatCacheHit` | 4985.2 ns | 201.7K/s |
-| `BM_FormatCacheMiss` | 3529.4 ns | 284.4K/s |
-| `BM_FormatPipeTransform` | 2487.7 ns | 402.8K/s |
-| `BM_FormatIndexed` | 2309.2 ns | 433.5K/s |
-| `BM_Filter_None` | 1300.8 ns | 770.3K/s |
-| `BM_Filter_MinLevel` | 1599.9 ns | 628.6K/s |
-| `BM_Filter_Predicate` | 1516.8 ns | 660.4K/s |
-| `BM_Filter_DSL_1Rule` | 1344.7 ns | 747.2K/s |
-| `BM_Filter_DSL_5Rules` | 1292.6 ns | 776.1K/s |
-| `BM_Filter_DSL_10Rules` | 1257.7 ns | 795.5K/s |
-| `BM_Filter_Compact` | 1528.3 ns | 654.9K/s |
-| `BM_Filter_TagRouting` | 1823.9 ns | 554.3K/s |
-| `BM_Sink_Null` | 1378.8 ns | 726.3K/s |
-| `BM_Sink_File_HumanReadable` | 1157.1 ns | 872.9K/s |
-| `BM_Sink_File_Json` | 791.8 ns | 1.3M/s |
-| `BM_Sink_File_CompactJson` | 1103.9 ns | 908.0K/s |
-| `BM_Sink_Rolling` | 1043.8 ns | 962.1K/s |
-| `BM_Enricher_None` | 1300.5 ns | 772.5K/s |
-| `BM_Enricher_ThreadId` | 1970.0 ns | 509.4K/s |
-| `BM_Enricher_Three` | 2327.3 ns | 430.7K/s |
-| `BM_Enricher_Lambda` | 1877.5 ns | 535.3K/s |
-| `BM_E2E_Realistic` | 13066.4 ns | 77.4K/s |
+| `BM_EmptyLogger` | 477.5 ns | 2.1M/s |
+| `BM_LogInfo_SingleThread` | 480.7 ns | 2.1M/s |
+| `BM_LogTrace_Disabled` | 15.0 ns | 66.7M/s |
+| `BM_LogInfo_MultiThread/threads:1` | 476.5 ns | 2.1M/s |
+| `BM_LogInfo_MultiThread/threads:2` | 563.2 ns | 1.8M/s |
+| `BM_LogInfo_MultiThread/threads:4` | 1048.5 ns | 954.1K/s |
+| `BM_LogInfo_MultiThread/threads:8` | 1054.5 ns | 948.6K/s |
+| `BM_LogInfo_FlushEvery1` | 513.0 ns | 1.9M/s |
+| `BM_LogInfo_FlushEvery100` | 539.7 ns | 1.9M/s |
+| `BM_LogInfo_FlushEvery1000` | 543.4 ns | 1.8M/s |
+| `BM_FormatSimple` | 487.9 ns | 2.0M/s |
+| `BM_FormatComplex` | 2902.2 ns | 344.6K/s |
+| `BM_FormatCacheHit` | 2930.3 ns | 341.3K/s |
+| `BM_FormatCacheMiss` | 1640.6 ns | 609.6K/s |
+| `BM_FormatPipeTransform` | 832.9 ns | 1.2M/s |
+| `BM_FormatIndexed` | 793.1 ns | 1.3M/s |
+| `BM_Filter_None` | 462.2 ns | 2.2M/s |
+| `BM_Filter_MinLevel` | 524.9 ns | 1.9M/s |
+| `BM_Filter_Predicate` | 546.3 ns | 1.8M/s |
+| `BM_Filter_DSL_1Rule` | 472.4 ns | 2.1M/s |
+| `BM_Filter_DSL_5Rules` | 509.7 ns | 2.0M/s |
+| `BM_Filter_DSL_10Rules` | 540.0 ns | 1.9M/s |
+| `BM_Filter_Compact` | 626.9 ns | 1.6M/s |
+| `BM_Filter_TagRouting` | 729.1 ns | 1.4M/s |
+| `BM_Sink_Null` | 458.4 ns | 2.2M/s |
+| `BM_Sink_File_HumanReadable` | 2338.7 ns | 427.6K/s |
+| `BM_Sink_File_Json` | 2784.7 ns | 359.1K/s |
+| `BM_Sink_File_CompactJson` | 2571.1 ns | 389.0K/s |
+| `BM_Sink_Rolling` | 2315.3 ns | 431.9K/s |
+| `BM_Enricher_None` | 445.3 ns | 2.2M/s |
+| `BM_Enricher_ThreadId` | 647.2 ns | 1.5M/s |
+| `BM_Enricher_Three` | 786.0 ns | 1.3M/s |
+| `BM_Enricher_Lambda` | 576.5 ns | 1.7M/s |
+| `BM_E2E_Realistic` | 6038.1 ns | 165.6K/s |
 
 *Results vary by hardware. Run locally for your platform.*
