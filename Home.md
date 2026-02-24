@@ -33,6 +33,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 | [Color Console Sink](Color-Console-Sink) | ANSI-colored console output with per-level colors and TTY auto-detection |
 | [Callback Sink](Callback-Sink) | Deliver log entries to user callbacks |
 | [Sub-Logger](Sub-Logger) | Nested pipelines with independent filters, enrichers, and sinks |
+| [Dynamic Configuration](Dynamic-Configuration) | Change log levels, per-sink levels, and filters at runtime |
 | [Building Your Own Sink](Building-Your-Own-Sink) | Implement custom sinks: ISink → BaseSink → BatchedSink → AsyncSink |
 
 ## Filtering & Context
