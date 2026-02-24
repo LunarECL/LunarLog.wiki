@@ -133,6 +133,44 @@ Sets the maximum number of parsed templates to cache. Set to 0 to disable cachin
 
 Default: 128.
 
+#### `minLevel(std::shared_ptr<LevelSwitch> levelSwitch)`
+
+Sets a shared observable log level. The logger reads from this `LevelSwitch` on every log call. Changing the switch from any thread takes effect immediately.
+
+```cpp
+auto levelSwitch = std::make_shared<minta::LevelSwitch>(minta::LogLevel::INFO);
+
+auto logger = minta::LunarLog::configure()
+    .minLevel(levelSwitch)
+    .writeTo<minta::ConsoleSink>()
+    .build();
+
+// Later, from any thread:
+levelSwitch->set(minta::LogLevel::DEBUG);  // takes effect immediately
+```
+
+Multiple loggers can share a single `LevelSwitch`. See [Dynamic Configuration](Dynamic-Configuration) for details.
+
+#### `watchConfig(const std::string& path, std::chrono::seconds interval)`
+
+Watches a JSON configuration file for runtime changes. The file is polled at the given interval (checking mtime). On change, the config is parsed and applied atomically:
+
+- `"minLevel"`: updates the global min level (or `LevelSwitch` if one is attached)
+- `"sinks"`: updates per-sink levels by name
+- `"filters"`: replaces global filter rules via COW
+
+If the file is malformed, current settings are kept and a warning is logged.
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::INFO)
+    .writeTo<minta::ConsoleSink>("console")
+    .watchConfig("logging.json", std::chrono::seconds(5))
+    .build();
+```
+
+See [Dynamic Configuration](Dynamic-Configuration) for the JSON file format and details.
+
 #### `locale(const std::string& loc)`
 
 Sets the global locale for culture-specific formatting.
@@ -307,6 +345,54 @@ When using `writeTo` with a lambda, the callback receives a `SinkProxy&` for con
 
 This is the same `SinkProxy` class used by `logger.sink("name")` in the imperative API. See [API Reference — SinkProxy](API-Reference#sinkproxy) for full details.
 
+## subLogger
+
+`subLogger` adds a nested pipeline with its own independent filters, enrichers, and sinks. The sub-pipeline receives all log entries that pass the parent's global filter, then applies its own independent filters before dispatching to its own sinks. Sub-logger enrichers operate on a cloned copy of the entry and do not affect the parent.
+
+### Named Sub-Logger
+
+```cpp
+.subLogger("errors", [](minta::SubLoggerConfiguration& sub) {
+    sub.filter("ERROR+")
+       .enrich(minta::Enrichers::property("pipeline", "error-alerts"))
+       .writeTo<minta::FileSink>("error-log", "errors.log");
+})
+```
+
+### Unnamed Sub-Logger
+
+```cpp
+.subLogger([](minta::SubLoggerConfiguration& sub) {
+    sub.minLevel(minta::LogLevel::WARN)
+       .writeTo<minta::FileSink>("warnings.log");
+})
+```
+
+**Signature:**
+
+```cpp
+template<typename ConfigFn>
+LoggerConfiguration& subLogger(const std::string& name, ConfigFn&& configure);
+
+template<typename ConfigFn>
+LoggerConfiguration& subLogger(ConfigFn&& configure);
+```
+
+The lambda receives a `SubLoggerConfiguration&` with the following methods:
+
+| Method | Description |
+|--------|-------------|
+| `enrich(EnricherFn fn)` | Add an enricher to the sub-pipeline (independent from parent) |
+| `filter(const std::string& compact)` | Add compact filter rules (evaluated inside `write()`) |
+| `filterRule(const std::string& dsl)` | Add a DSL filter rule |
+| `filter(FilterPredicate pred)` | Set a predicate filter |
+| `minLevel(LogLevel level)` | Set the sub-pipeline's ISink-level gate (checked before `write()`) |
+| `writeTo<SinkType>(...)` | Add a sink to the sub-pipeline (named and unnamed variants) |
+
+Filter layering: `minLevel()` is checked by the parent's dispatch loop via `passesFilter()` **before** `write()` is called. `filter()` / `filterRule()` / `filter(predicate)` are evaluated **inside** `write()` after the ISink gate has passed. Both layers must pass for an entry to reach the sub-sinks.
+
+See [Sub-Logger](Sub-Logger) for the full guide.
+
 ## build()
 
 ### `LunarLog build()`
@@ -324,12 +410,14 @@ auto logger = minta::LunarLog::configure()
 
 1. Creates a bare `LunarLog` (no default console sink)
 2. Applies all global settings (level, locale, rate limit, cache size, source location)
-3. Registers all enrichers (in order)
-4. Adds all compact filter expressions
-5. Adds all DSL filter rules
-6. Adds all sinks (named and unnamed)
-7. Starts the background processing thread
-8. Returns the logger by move
+3. Attaches `LevelSwitch` if provided via `minLevel(shared_ptr<LevelSwitch>)`
+4. Registers all enrichers (in order)
+5. Adds all compact filter expressions
+6. Adds all DSL filter rules
+7. Adds all sinks (named and unnamed), including `SubLoggerSink` entries from `subLogger()`
+8. Stores `watchConfig` parameters (watcher starts lazily on first log call)
+9. Starts the background processing thread
+10. Returns the logger by move
 
 **Throws:** `std::logic_error` if `build()` is called more than once on the same `LoggerConfiguration`.
 
@@ -501,6 +589,42 @@ auto logger = minta::LunarLog::configure()
             .maxSize(50 * 1024 * 1024)
             .maxTotalSize(500 * 1024 * 1024))
     .build();
+```
+
+### Sub-Logger Pipeline
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::DEBUG)
+    .writeTo<minta::ConsoleSink>("console")
+    .subLogger("errors", [](minta::SubLoggerConfiguration& sub) {
+        sub.filter("ERROR+")
+           .enrich(minta::Enrichers::property("pipeline", "error-alerts"))
+           .writeTo<minta::FileSink>("error-log", "errors.log");
+    })
+    .subLogger("audit", [](minta::SubLoggerConfiguration& sub) {
+        sub.filter("INFO+")
+           .writeTo<minta::FileSink, minta::JsonFormatter>("audit-log", "audit.json");
+    })
+    .build();
+```
+
+### Dynamic Level with Config Watcher
+
+```cpp
+auto levelSwitch = std::make_shared<minta::LevelSwitch>(minta::LogLevel::INFO);
+
+auto logger = minta::LunarLog::configure()
+    .minLevel(levelSwitch)
+    .writeTo<minta::ConsoleSink>("console")
+    .writeTo<minta::FileSink, minta::JsonFormatter>("json-out", "app.jsonl")
+    .watchConfig("logging.json", std::chrono::seconds(5))
+    .build();
+
+// Programmatic change (any thread):
+levelSwitch->set(minta::LogLevel::DEBUG);
+
+// Or edit logging.json — changes are picked up within 5 seconds
 ```
 
 ### Production Service Setup

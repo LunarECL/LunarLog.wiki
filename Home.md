@@ -84,6 +84,11 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 
 ## Latest Releases
 
+- **v1.28.0**: Dynamic log level (`LevelSwitch`), config file watcher (`watchConfig`), minimal JSON parser
+- **v1.27.0**: Sub-Logger / Nested Pipeline (`SubLoggerSink`, `SubLoggerConfiguration`, `subLogger()` builder)
+- **v1.26.3**: Lazy thread start for async/batched sinks
+- **v1.26.2**: Sparse indexed KV guard
+- **v1.26.1**: Key-value argument support
 - **v1.26.0**: `CallbackSink`, `ConsoleStream` (`stdout`/`stderr` selection), `minta::Log` global logger + `LUNAR_G*` macros
 - **v1.25.0**: `AsyncSink`, `BatchedSink`, `SyslogSink`, `HttpSink`
 - **v1.24.0**: `ColorConsoleSink` with ANSI colors, TTY auto-detection, `NO_COLOR` support

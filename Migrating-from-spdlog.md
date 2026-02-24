@@ -140,7 +140,81 @@ minta::Log::flush();
 minta::Log::shutdown();
 ```
 
-## 8) Features in spdlog that are not direct LunarLog equivalents
+## 8) Sub-logger / channel routing
+
+### spdlog
+
+spdlog does not have a built-in sub-logger concept. The usual pattern is to create multiple loggers manually and route to each one:
+
+```cpp
+auto error_logger = spdlog::basic_logger_mt("error-log", "errors.log");
+auto audit_logger = spdlog::basic_logger_mt("audit-log", "audit.log");
+
+error_logger->error("DB connection failed");
+audit_logger->info("User login");
+```
+
+### LunarLog
+
+LunarLog has `subLogger()` in the fluent builder — a sub-pipeline with independent filters, enrichers, and sinks attached to a single parent logger:
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::DEBUG)
+    .writeTo<minta::ConsoleSink>("console")
+    .subLogger("errors", [](minta::SubLoggerConfiguration& sub) {
+        sub.filter("ERROR+")
+           .enrich(minta::Enrichers::property("pipeline", "error-alerts"))
+           .writeTo<minta::FileSink>("error-log", "errors.log");
+    })
+    .subLogger("audit", [](minta::SubLoggerConfiguration& sub) {
+        sub.filter("INFO+")
+           .writeTo<minta::FileSink, minta::JsonFormatter>("audit-log", "audit.json");
+    })
+    .build();
+
+// All entries go through a single logger — sub-loggers receive entries
+// that pass the parent's global filter, then apply their own filters.
+logger.error("DB connection failed");   // → console + errors sub-logger
+logger.info("User login");              // → console + audit sub-logger
+```
+
+Sub-logger enrichers operate on a cloned copy of the log entry and do not affect the parent pipeline.
+
+## 9) Runtime level change
+
+### spdlog
+
+```cpp
+spdlog::set_level(spdlog::level::debug);  // change global level at runtime
+```
+
+### LunarLog
+
+```cpp
+auto levelSwitch = std::make_shared<minta::LevelSwitch>(minta::LogLevel::INFO);
+auto logger = minta::LunarLog::configure()
+    .minLevel(levelSwitch)
+    .writeTo<minta::ConsoleSink>()
+    .build();
+
+// Later, from any thread:
+levelSwitch->set(minta::LogLevel::DEBUG);  // takes effect immediately
+```
+
+`LevelSwitch` uses lock-free atomics. Multiple loggers can share a single `LevelSwitch`. For file-driven changes, use `watchConfig()`:
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .minLevel(levelSwitch)
+    .writeTo<minta::ConsoleSink>("console")
+    .watchConfig("logging.json", std::chrono::seconds(5))
+    .build();
+```
+
+The watcher polls the JSON file and applies `"minLevel"`, per-sink `"sinks"` levels, and `"filters"` automatically.
+
+## 10) Features in spdlog that are not direct LunarLog equivalents
 
 - spdlog backtrace buffer (`enable_backtrace`, `dump_backtrace`) → **no direct LunarLog equivalent**
 - spdlog stopwatch helper → **no direct LunarLog equivalent**
@@ -152,5 +226,7 @@ If you rely on those features, keep a small utility layer during migration.
 - [ ] Replace `{}` positional formatting with LunarLog message templates and key/value pairs.
 - [ ] Decide logger setup style: imperative (`LunarLog`) or fluent (`LunarLog::configure()`).
 - [ ] Port sink setup to LunarLog sinks (`File`, `RollingFile`, `Async`, etc.).
+- [ ] Port multi-logger routing to `subLogger()` sub-pipelines.
+- [ ] Port runtime `set_level()` calls to `LevelSwitch` (or `watchConfig()` for file-driven changes).
 - [ ] Verify level/filter behavior after migration.
 - [ ] Re-check flush policy and shutdown path.

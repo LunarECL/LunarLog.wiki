@@ -23,6 +23,8 @@ The goal is practical trade-off analysis, not marketing.
 | Async logging | ✅ (`AsyncSink` decorator) | ✅ (`async_logger`) | ✅ (`async_sink`) | ✅ | ❌ |
 | Enrichers | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Scoped context | ✅ | ❌ | ❌ | ✅ (attributes) | ❌ |
+| Sub-logger / nested pipeline | ✅ (`SubLoggerSink`) | ❌ (manual multi-logger) | ❌ | ✅ (channel-based routing) | ❌ |
+| Dynamic log level (runtime) | ✅ (`LevelSwitch` + `watchConfig`) | ✅ (`set_level()`) | ✅ (`set_level()`) | ✅ (severity threshold) | ✅ (`FLAGS_minloglevel`) |
 
 ## Where LunarLog is strong
 

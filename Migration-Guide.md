@@ -1,6 +1,54 @@
 # Migration Guide
 
-Breaking changes by version. Only versions with actual breaking changes are listed.
+Breaking changes by version. Only versions with actual breaking changes are listed. Non-breaking feature additions are listed for awareness.
+
+---
+
+## v1.28.0 — Dynamic Log Level (non-breaking)
+
+No breaking changes. New additive features:
+
+- **`LevelSwitch`** — shared observable log level (`std::atomic<LogLevel>` with `memory_order_relaxed`). Construct with `std::make_shared<LevelSwitch>(LogLevel)`, then pass to `minLevel()`.
+- **`LoggerConfiguration::minLevel(std::shared_ptr<LevelSwitch>)`** — overload that reads level from the switch on every log call.
+- **`LoggerConfiguration::watchConfig(const std::string& path, std::chrono::seconds interval)`** — polling-based JSON config file watcher. Applies `"minLevel"`, per-sink `"sinks"` levels, and `"filters"` from the file. Malformed files are ignored (current settings kept).
+- **`detail::JsonValue` / `detail::JsonParser`** — minimal header-only JSON parser for config files. Supports null, bool, number, string, array, object. Max nesting depth 128.
+- **`detail::ConfigWatcher`** — internal polling watcher with `start()`/`stop()` lifecycle. Background thread with mutex-guarded start/stop.
+- **`LunarLog::getMinLevel()`** — now returns `LevelSwitch::get()` if a switch is attached.
+
+**Config file format** (watched by `watchConfig`):
+
+```json
+{
+    "minLevel": "WARN",
+    "sinks": {
+        "console": { "level": "INFO" },
+        "json-out": { "level": "ERROR" }
+    },
+    "filters": ["ERROR+", "!~heartbeat"]
+}
+```
+
+---
+
+## v1.27.0 — Sub-Logger / Nested Pipeline (non-breaking)
+
+No breaking changes. New additive features:
+
+- **`SubLoggerConfiguration`** — fluent builder for a sub-pipeline. Methods: `enrich(EnricherFn)`, `filter(const std::string&)`, `filterRule(const std::string&)`, `filter(FilterPredicate)`, `minLevel(LogLevel)`, `writeTo<SinkType>(...)` (named and unnamed variants).
+- **`SubLoggerSink`** — an `ISink` that owns a mini logging pipeline. Processes entries through its own filter → enricher → sink chain. Enrichers operate on a cloned entry (do not affect parent).
+- **`LoggerConfiguration::subLogger(const std::string& name, ConfigFn&&)`** — add a named sub-logger.
+- **`LoggerConfiguration::subLogger(ConfigFn&&)`** — add an unnamed sub-logger.
+- **`GlobalLoggerConfiguration`** forwards both `subLogger` overloads.
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .writeTo<minta::ConsoleSink>("console")
+    .subLogger("errors", [](minta::SubLoggerConfiguration& sub) {
+        sub.filter("ERROR+")
+           .writeTo<minta::FileSink>("error-log", "errors.log");
+    })
+    .build();
+```
 
 ---
 

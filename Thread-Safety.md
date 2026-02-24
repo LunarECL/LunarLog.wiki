@@ -127,6 +127,27 @@ Several features use `std::atomic<bool>` to skip mutex acquisition in the common
 
 This means the hot path for simple logging (no filters, no locale, no context) is essentially lock-free.
 
+### LevelSwitch
+
+`LevelSwitch` wraps `std::atomic<LogLevel>`. Both `get()` and `set()` use `memory_order_relaxed` — lock-free on all mainstream architectures. A `set()` on one thread becomes visible to `get()` on other threads without formal ordering guarantees but propagates within nanoseconds on x86 (TSO) and ARM (DMB on atomics). This is intentional: log-level changes are advisory, and occasional stale reads (a few extra or missed log entries at the boundary) are acceptable.
+
+Multiple loggers can share a single `LevelSwitch` via `std::shared_ptr`. On every log call, `effectiveMinLevel()` reads from the switch if one is attached.
+
+### ConfigWatcher
+
+`ConfigWatcher` runs a background polling thread that checks file mtime at a configurable interval. Thread safety:
+
+- `start()` and `stop()` are serialized via `m_lifecycleMutex` (a `std::mutex`). Calling `start()` multiple times is a safe no-op.
+- `m_running` is `std::atomic<bool>` — `start()` uses `compare_exchange_strong` with `memory_order_acq_rel`, `stop()` uses `memory_order_release`, and the poll loop reads with `memory_order_acquire`/`memory_order_relaxed`.
+- The watcher is started lazily on the first log call (via `ensureConfigWatcher()`), which uses double-checked locking with `m_watcherStarted` (atomic) and `m_watcherMutex`.
+- Callbacks (`ApplyCallback`, `WarnCallback`) are invoked from the polling thread and must be thread-safe.
+
+### SubLoggerSink
+
+`SubLoggerSink` is thread-safe. All internal members (enrichers, filter rules, filter predicate, sub-sinks) are **immutable after construction** — set during the constructor and never modified. `write()` and `flush()` may be called concurrently from different threads. Each sub-sink is responsible for its own thread safety (all built-in sinks are thread-safe).
+
+Enrichers operate on a cloned copy of the log entry, so they do not affect the parent pipeline or other concurrent sub-loggers.
+
 ## Patterns for Concurrent Logging
 
 ### Basic Multi-Threaded

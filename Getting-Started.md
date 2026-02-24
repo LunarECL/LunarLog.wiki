@@ -239,6 +239,13 @@ cd build && ctest --output-on-failure
 | Clang / AppleClang | C++17 | |
 | MSVC | C++17 | Tests require `<filesystem>` |
 
+## Advanced Features
+
+LunarLog provides additional capabilities for complex logging scenarios:
+
+- **[Sub-Logger](Sub-Logger)** — nested pipelines with independent filters, enrichers, and sinks. Route error entries to a dedicated file while sending everything else to the console, all from a single logger. Configure via `subLogger()` in the [Fluent Builder](Fluent-Builder).
+- **[Dynamic Configuration](Dynamic-Configuration)** — change log levels at runtime via `LevelSwitch` (lock-free atomic), or watch a JSON config file for automatic reloads via `watchConfig()`. Per-sink levels and filter rules can also be updated from the config file.
+
 ## Next Steps
 
 - [Message Templates](Message-Templates) — learn the placeholder syntax

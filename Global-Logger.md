@@ -61,8 +61,55 @@ minta::Log::init(std::move(logger));
 minta::Log::debug("Boot complete");
 ```
 
+## Sub-Logger via Global Logger
+
+```cpp
+minta::Log::configure()
+    .minLevel(minta::LogLevel::DEBUG)
+    .writeTo<minta::ConsoleSink>("console")
+    .subLogger("errors", [](minta::SubLoggerConfiguration& sub) {
+        sub.filter("ERROR+")
+           .enrich(minta::Enrichers::property("pipeline", "error-alerts"))
+           .writeTo<minta::FileSink>("error-log", "errors.log");
+    })
+    .build();
+
+minta::Log::error("DB connection failed");  // → console + errors sub-logger
+minta::Log::info("Server started");         // → console only
+```
+
+## Dynamic Level via Global Logger
+
+```cpp
+auto levelSwitch = std::make_shared<minta::LevelSwitch>(minta::LogLevel::INFO);
+
+minta::Log::configure()
+    .minLevel(levelSwitch)
+    .writeTo<minta::ConsoleSink>("console")
+    .build();
+
+minta::Log::info("Visible at INFO");
+levelSwitch->set(minta::LogLevel::DEBUG);
+minta::Log::debug("Now visible after switch change");
+```
+
+## Config Watcher via Global Logger
+
+```cpp
+auto levelSwitch = std::make_shared<minta::LevelSwitch>(minta::LogLevel::INFO);
+
+minta::Log::configure()
+    .minLevel(levelSwitch)
+    .writeTo<minta::ConsoleSink>("console")
+    .writeTo<minta::FileSink, minta::JsonFormatter>("json-out", "app.jsonl")
+    .watchConfig("logging.json", std::chrono::seconds(5))
+    .build();
+
+// Edit logging.json to change levels/filters at runtime
+```
+
 ## Notes
 
 - `instance()` / log methods throw `std::logic_error` if not initialized.
 - Call `shutdown()` explicitly before static destruction phase.
-- `GlobalLoggerConfiguration` forwards `LoggerConfiguration` methods and sets the global instance on `build()`.
+- `GlobalLoggerConfiguration` forwards all `LoggerConfiguration` methods — including `subLogger()`, `minLevel(std::shared_ptr<LevelSwitch>)`, and `watchConfig()` — and sets the global instance on `build()`.

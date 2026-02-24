@@ -298,6 +298,48 @@ logger.addFilterRule("context env == 'prod'");
 
 See **[Compact Filter](Compact-Filter)** for the full syntax reference.
 
+## Filter Hot-Reload via watchConfig
+
+v1.28.0 adds `watchConfig()` which can replace global filter rules at runtime from a JSON config file. When the watcher detects a file change, it parses the `"filters"` array and atomically replaces the global filter rules using a copy-on-write (COW) pattern.
+
+### How It Works
+
+1. The `ConfigWatcher` polling thread detects a file mtime change
+2. The file is parsed by the built-in `JsonParser`
+3. If the JSON contains a `"filters"` array, each string entry is parsed via `detail::parseCompactFilter()`
+4. The new rules are written into a `std::shared_ptr<const std::vector<FilterRule>>` and atomically swapped into the logger via `replaceFilterRules()`
+5. The consumer thread (and any concurrent log calls) pick up the new rules on the next filter evaluation — no lock contention on the hot path
+
+### Config File Format
+
+```json
+{
+    "minLevel": "WARN",
+    "sinks": {
+        "console": { "level": "INFO" },
+        "json-out": { "level": "ERROR" }
+    },
+    "filters": ["ERROR+", "!~heartbeat", "ctx:env=prod"]
+}
+```
+
+- `"filters"` entries use [compact filter syntax](Compact-Filter)
+- If all filter entries fail to parse, existing filters are preserved (fail-safe)
+- If the file is malformed JSON, current settings are kept and a warning is logged
+- An empty `"filters": []` array clears all global filter rules
+
+### Setup
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::INFO)
+    .writeTo<minta::ConsoleSink>("console")
+    .watchConfig("logging.json", std::chrono::seconds(5))
+    .build();
+```
+
+The watcher starts lazily on the first log call and performs an initial config load. See [Dynamic Configuration](Dynamic-Configuration) for the full guide.
+
 ## Performance Notes
 
 - **No filters configured:** Zero overhead — atomic bool check, no mutex
@@ -305,3 +347,4 @@ See **[Compact Filter](Compact-Filter)** for the full syntax reference.
 - **Per-sink level only:** One additional atomic comparison per sink
 - **Predicates/DSL:** Mutex lock to copy, then evaluate outside lock
 - **Fast-path optimization:** If no filters are set on a sink, `passesFilter()` returns `true` immediately
+- **Filter hot-reload:** COW swap via `shared_ptr` — the consumer thread reads the new rules without mutex contention on the hot path
