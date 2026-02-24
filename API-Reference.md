@@ -703,6 +703,8 @@ All methods return `LoggerConfiguration&` for chaining.
 | Method | Description | Default |
 |--------|-------------|---------|
 | `minLevel(LogLevel level)` | Set minimum log level | `INFO` |
+| `minLevel(std::shared_ptr<LevelSwitch> sw)` | Set shared observable level (runtime-changeable) | — |
+| `watchConfig(const std::string& path, duration interval)` | Watch JSON config file for runtime reload | — |
 | `captureSourceLocation(bool enable)` | Enable/disable source location capture | `false` |
 | `rateLimit(size_t maxLogs, std::chrono::milliseconds window)` | Set rate limit | 1000 / 1000ms |
 | `templateCacheSize(size_t size)` | Set template cache size (0 = disable) | 128 |
@@ -1208,6 +1210,36 @@ Defined unless `LUNAR_LOG_NO_GLOBAL_MACROS` is set.
 | `LUNAR_GFATAL(...)` | `::minta::Log::fatal(__VA_ARGS__)` |
 
 ---
+
+## LevelSwitch
+
+Shared, thread-safe observable log level for runtime changes.
+
+```cpp
+#include <lunar_log.hpp>
+
+auto sw = std::make_shared<minta::LevelSwitch>(minta::LogLevel::INFO);
+```
+
+| Method | Description |
+|--------|-------------|
+| `LevelSwitch(LogLevel level = LogLevel::INFO)` | Construct with initial level |
+| `LogLevel get() const noexcept` | Get current level (atomic) |
+| `void set(LogLevel level) noexcept` | Set level (atomic, immediate effect) |
+
+Pass to `LoggerConfiguration::minLevel(sw)` to enable runtime level changes. Can be shared across multiple loggers.
+
+## ConfigWatcher
+
+Internal class — not directly constructed. Created via `LoggerConfiguration::watchConfig()`.
+
+Polls a JSON config file at a configurable interval. Supports:
+- Global `minLevel` changes
+- Per-sink level overrides (by sink name)
+- Filter rule hot-reload (COW)
+- Graceful degradation on malformed config
+
+See [Dynamic Configuration](Dynamic-Configuration) wiki page for full details.
 
 ## Enums and Types
 

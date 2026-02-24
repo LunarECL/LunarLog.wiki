@@ -954,3 +954,76 @@ logger.info("[audit] Sensitive action by {user}", "user", "admin");
 // pipeline: {"@t":"...","@mt":"[audit] Sensitive action by {user}","@tags":["audit"],"user":"admin"}
 // audit: full JSON with all fields
 ```
+
+## Dynamic Log Level — Production Debug Toggle
+
+Use `LevelSwitch` to change log verbosity at runtime without restarting:
+
+```cpp
+auto levelSwitch = std::make_shared<minta::LevelSwitch>(minta::LogLevel::INFO);
+
+auto logger = minta::LunarLog::configure()
+    .minLevel(levelSwitch)
+    .writeTo<minta::ConsoleSink>("console")
+    .writeTo<minta::FileSink>("file", "app.log")
+    .build();
+
+logger.info("Normal operation");       // visible
+logger.debug("Debug details");         // filtered
+
+// Bug reported → operator flips the switch
+levelSwitch->set(minta::LogLevel::DEBUG);
+
+logger.debug("Now visible!");          // passes through
+// Bug diagnosed → revert
+levelSwitch->set(minta::LogLevel::INFO);
+```
+
+## Config File Hot-Reload
+
+Watch a JSON config file to adjust levels, per-sink levels, and filters at runtime:
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .minLevel(minta::LogLevel::INFO)
+    .writeTo<minta::ConsoleSink>("console")
+    .writeTo<minta::FileSink>("file", "app.log")
+    .watchConfig("lunarlog.json", std::chrono::seconds(5))
+    .build();
+```
+
+Config file (`lunarlog.json`):
+```json
+{
+    "minLevel": "DEBUG",
+    "sinks": {
+        "console": { "level": "WARN" },
+        "file": { "level": "DEBUG" }
+    },
+    "filters": ["INFO+ !~heartbeat"]
+}
+```
+
+Edit the file while the app runs — changes apply within 5 seconds. If the file is malformed, current settings are preserved.
+
+## Sub-Logger Error Alerting Pipeline
+
+Route errors to a separate alert system while keeping normal logs flowing:
+
+```cpp
+auto logger = minta::LunarLog::configure()
+    .writeTo<minta::ConsoleSink>("console")
+    .writeTo<minta::FileSink>("file", "app.log")
+    .subLogger("error-alerts", [](minta::SubLoggerConfiguration& sub) {
+        sub.filter("ERROR+")
+           .enrich(minta::Enrichers::property("pipeline", "alerts"))
+           .writeTo<minta::CallbackSink>("alert", [](const std::string& msg) {
+               // Send to PagerDuty, Slack, etc.
+               sendAlert(msg);
+           });
+    })
+    .build();
+
+logger.info("All good");         // → console + file only
+logger.error("Disk full!");      // → console + file + alert callback
+```
