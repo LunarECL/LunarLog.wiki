@@ -267,7 +267,7 @@ Static enrichers (`property`, `fromEnv`, `machineName`, `environment`, `processI
 
 ### Enricher Execution Location
 
-Enrichers run on the **producer thread** (the thread that calls the log method), not on the async consumer thread. This means:
+Enrichers run on the **caller's thread** (the thread that calls the log method). This means:
 - Thread-local data (`threadId()`) reflects the calling thread
 - Enricher cost is paid by the logging thread, not the sink-writing thread
 

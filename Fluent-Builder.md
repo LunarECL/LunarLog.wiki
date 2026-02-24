@@ -35,7 +35,7 @@ Both produce identical loggers. The builder is an alternative style — the impe
 
 - **Self-documenting** — the entire logger configuration is visible in one place
 - **Declarative** — describes *what* the logger should be, not *how* to build it step by step
-- **Safe** — `build()` enforces single-use semantics and starts the processing thread at the right time
+- **Safe** — `build()` enforces single-use semantics and validates the configuration
 - **Inline sink configuration** — `writeTo` with a lambda configures the sink in the same expression where it is created
 
 ## Quick Start
@@ -416,7 +416,7 @@ auto logger = minta::LunarLog::configure()
 6. Adds all DSL filter rules
 7. Adds all sinks (named and unnamed), including `SubLoggerSink` entries from `subLogger()`
 8. Stores `watchConfig` parameters (watcher starts lazily on first log call)
-9. Starts the background processing thread
+9. Returns the configured logger ready for use
 10. Returns the logger by move
 
 **Throws:** `std::logic_error` if `build()` is called more than once on the same `LoggerConfiguration`.

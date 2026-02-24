@@ -270,5 +270,5 @@ private:
 - **Always set a formatter** in your custom sink constructor, even if you don't use it — `localizedMessage()` needs it for locale support
 - **Use `minta::detail::make_unique<T>()`** instead of `std::make_unique<T>()` for C++11 compatibility
 - **Call `formatter()->format(entry)`** to get the formatted string, not `entry.message` — the formatter handles locale re-rendering
-- **Sinks are called from a single consumer thread** — no need to synchronize writes within a sink
+- **Sinks are called from the caller's thread** (synchronous dispatch) — if multiple threads log concurrently, your sink's `write()` may be called from different threads simultaneously. Use a mutex if your sink's I/O is not thread-safe. Built-in sinks (Console, File, RollingFile) handle this internally.
 - **Don't call `setFormatter()` or `setTransport()` after the sink is registered** — these are for constructor use only

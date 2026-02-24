@@ -811,7 +811,7 @@ See [Sub-Logger](Sub-Logger) for the full guide.
 
 #### `LunarLog build()`
 
-Constructs the configured `LunarLog` instance and returns it by move. Applies all settings, registers enrichers, adds sinks, and starts the background processing thread.
+Constructs the configured `LunarLog` instance and returns it by move. Applies all settings, registers enrichers, adds sinks, and validates the configuration.
 
 | Behavior | Description |
 |----------|-------------|

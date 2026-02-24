@@ -308,7 +308,7 @@ v1.28.0 adds `watchConfig()` which can replace global filter rules at runtime fr
 2. The file is parsed by the built-in `JsonParser`
 3. If the JSON contains a `"filters"` array, each string entry is parsed via `detail::parseCompactFilter()`
 4. The new rules are written into a `std::shared_ptr<const std::vector<FilterRule>>` and atomically swapped into the logger via `replaceFilterRules()`
-5. The consumer thread (and any concurrent log calls) pick up the new rules on the next filter evaluation — no lock contention on the hot path
+5. Concurrent log calls pick up the new rules on the next filter evaluation — no lock contention on the hot path
 
 ### Config File Format
 
@@ -347,4 +347,4 @@ The watcher starts lazily on the first log call and performs an initial config l
 - **Per-sink level only:** One additional atomic comparison per sink
 - **Predicates/DSL:** Mutex lock to copy, then evaluate outside lock
 - **Fast-path optimization:** If no filters are set on a sink, `passesFilter()` returns `true` immediately
-- **Filter hot-reload:** COW swap via `shared_ptr` — the consumer thread reads the new rules without mutex contention on the hot path
+- **Filter hot-reload:** COW swap via `shared_ptr` — concurrent callers read the new rules without mutex contention on the hot path

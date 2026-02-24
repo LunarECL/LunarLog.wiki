@@ -98,3 +98,36 @@ Add enrichers deliberately, especially in very high-frequency logging paths.
 - [ ] Measure enricher overhead in your own deployment profile.
 
 For benchmark build/run details, see [Benchmark Suite](Benchmark-Suite).
+
+## Comparison with spdlog
+
+LunarLog and spdlog have different design goals. This section provides honest numbers on the same machine.
+
+**Setup:** Apple M4 Pro (10-core), Release build, Google Benchmark v1.9.1, null sink (no I/O)
+
+| Benchmark | LunarLog v1.29.0 | spdlog v1.15.1 | Ratio |
+|-----------|------------------|----------------|-------|
+| Info (single thread) | 164 ns | 22 ns | 7.5x |
+| Trace disabled | 11.7 ns | 1.46 ns | 8x |
+| Flush every 1 | 176 ns | 24 ns | 7.3x |
+| Flush every 100 | 193 ns | 23 ns | 8.4x |
+
+### Why the difference?
+
+spdlog uses **compile-time format strings** via `{fmt}` — the format is parsed at compile time and arguments are written directly to a buffer with minimal allocations.
+
+LunarLog uses **runtime message templates** — placeholders like `{name}` are parsed at runtime (with caching), arguments are resolved by name, and structured properties are preserved for machine processing. This is the cost of structured logging.
+
+### When to choose LunarLog
+
+- You need **structured properties** (JSON/XML output with named key-value pairs)
+- You want **message templates** (Serilog-style `{placeholder}` with named arguments)
+- You need **pipe transforms**, **sub-loggers**, **dynamic config reload**
+- You want **zero external dependencies** and **C++11 compatibility**
+- Throughput of ~6M msgs/sec to null sink is sufficient for your workload
+
+### When to choose spdlog
+
+- Raw throughput is your primary concern (>40M msgs/sec)
+- You only need printf-style or `{fmt}`-style formatting
+- You don't need structured property preservation

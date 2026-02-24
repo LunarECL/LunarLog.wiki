@@ -1,6 +1,6 @@
 # Async Sink
 
-Non-blocking asynchronous decorator that wraps any sink with a dedicated queue and consumer thread.
+Non-blocking asynchronous decorator that wraps any sink with a dedicated queue and background thread. LunarLog's core is **synchronous by default** — use `AsyncSink` when you need non-blocking log delivery.
 
 ## Quick Start
 
@@ -17,7 +17,7 @@ logger.flush();  // waits for the queue to drain
 
 ## How It Works
 
-`AsyncSink<SinkType>` is a decorator that wraps any `ISink`-derived sink. When `write()` is called, the log entry is copied into a bounded queue. A background consumer thread drains the queue and delivers entries to the inner sink.
+`AsyncSink<SinkType>` is a decorator that wraps any `ISink`-derived sink. When `write()` is called, the log entry is copied into a bounded queue. A background thread drains the queue and delivers entries to the inner sink.
 
 This decouples slow sinks (file I/O, network) from the logging call site, preventing producers from blocking.
 
@@ -59,7 +59,7 @@ logger.addSink<minta::AsyncSink<minta::FileSink>>(opts, std::string("app.log"));
 ## Flush and Shutdown
 
 - `logger.flush()` wakes the consumer and spin-waits until the queue is empty.
-- The destructor stops the consumer thread, joins it, and drains any remaining entries synchronously. No entries are lost on clean shutdown.
+- The destructor stops the background thread, joins it, and drains any remaining entries synchronously. No entries are lost on clean shutdown.
 
 ## Order Guarantee
 
@@ -84,7 +84,7 @@ logger.addSink<minta::AsyncSink<minta::ConsoleSink>>();
 ## Thread Safety
 
 - `write()` is thread-safe (multiple producers can call concurrently).
-- The consumer thread runs independently and processes entries serially.
+- The background thread runs independently and processes entries serially.
 - `flush()` is thread-safe but blocks the caller until the queue is drained.
 
 ## Platform Notes
