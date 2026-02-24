@@ -28,7 +28,7 @@ include(FetchContent)
 FetchContent_Declare(
     LunarLog
     GIT_REPOSITORY https://github.com/LunarECL/LunarLog.git
-    GIT_TAG v1.24.0
+    GIT_TAG v1.29.0
 )
 FetchContent_MakeAvailable(LunarLog)
 

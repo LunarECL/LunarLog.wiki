@@ -84,6 +84,7 @@ Header-only C++ logging library with structured logging, pluggable formatters, a
 
 ## Latest Releases
 
+- **v1.29.0**: Sync-first core architecture, ASan/TSan/UBSan CI, Conan recipe, spdlog benchmark comparison
 - **v1.28.0**: Dynamic log level (`LevelSwitch`), config file watcher (`watchConfig`), minimal JSON parser
 - **v1.27.0**: Sub-Logger / Nested Pipeline (`SubLoggerSink`, `SubLoggerConfiguration`, `subLogger()` builder)
 - **v1.26.3**: Lazy thread start for async/batched sinks
