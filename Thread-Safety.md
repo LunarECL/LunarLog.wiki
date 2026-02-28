@@ -127,6 +127,10 @@ Several features use `std::atomic<bool>` to skip mutex acquisition in the common
 
 This means the hot path for simple logging (no filters, no locale, no context) is essentially lock-free.
 
+### Shared Locks (v1.29.2+)
+
+On C++17, all hot-path mutexes use `std::shared_mutex` with `std::shared_lock` for read operations. This allows multiple threads to read concurrently (template cache lookups, context snapshots, filter evaluation) while config changes (setFilter, setLocale, etc.) take an exclusive lock. On C++11/14, these fall back to `std::mutex` transparently.
+
 ### LevelSwitch
 
 `LevelSwitch` wraps `std::atomic<LogLevel>`. Both `get()` and `set()` use `memory_order_relaxed` — lock-free on all mainstream architectures. A `set()` on one thread becomes visible to `get()` on other threads without formal ordering guarantees but propagates within nanoseconds on x86 (TSO) and ARM (DMB on atomics). This is intentional: log-level changes are advisory, and occasional stale reads (a few extra or missed log entries at the boundary) are acceptable.
